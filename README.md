@@ -30,3 +30,6 @@ Vercel hosts the Vite frontend. The authoritative multiplayer server must run as
 4. Test creating a room and joining from another browser before sharing the public game link. A frontend-only deployment displays the world and tour, but cannot create rooms or run solo practice without the backend.
 
 Do not put secrets in `VITE_` variables: they are included in the public browser bundle.
+
+### Persistent backend hosting
+`render.yaml` defines a free Render web service with the existing health endpoint and Node 24. Connect the private GitHub repository to Render and create a Blueprint from this file. Free instances sleep after idle periods, so first connections can be slow and rooms reset when the process restarts. For a container host, the Dockerfile packages the same single-process server. Keep one instance until room state is moved to shared storage.
