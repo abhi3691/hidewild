@@ -16,10 +16,10 @@ const steps = [
         icon: "move",
         label: "01 / FIND YOUR FEET",
         title: "Move with the forest.",
-        text: "Use the joystick in the bottom-left to walk, and drag anywhere on screen to look around.",
+        text: "Use the joystick in the bottom-left to walk, and drag anywhere on screen to look around. Push the joystick to its edge to sprint.",
         detail:
-          "Tap Sprint to run and Crouch to duck — sprinting uses stamina, walking restores it. Tap Jump to hop over low cover.",
-        keys: ["JOYSTICK · WALK", "DRAG · LOOK", "SPRINT", "CROUCH", "JUMP"],
+          "Sprinting uses stamina; walking restores it. Tap Crouch to duck low and Jump to hop over cover.",
+        keys: ["JOYSTICK · WALK", "EDGE · SPRINT", "DRAG · LOOK", "CROUCH", "JUMP"],
       }
     : {
         icon: "move",

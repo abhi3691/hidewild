@@ -4,15 +4,17 @@ import { icon } from "./icons.js";
 import { initTour } from "./tour.js";
 import { TAG_RANGE } from "./tag.js";
 import { cabins, trees, rocks, blocked, sight } from "./world.js";
+import { audio } from "./audio.js";
 const API_BASE = (import.meta.env.VITE_GAME_SERVER_URL || "").replace(
   /\/$/,
   "",
 );
+const HIDE_SECONDS = 25;
 const isTouch =
   matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
 if (isTouch) document.documentElement.classList.add("touch");
 const app = document.querySelector("#app");
-app.innerHTML = `<canvas id="world"></canvas><div class="vignette"></div><header><a class="brand">${icon("forest")} HIDEWILD<span>FIELD NOTES / VOL. 01</span></a><div class="header-right"><span class="dot"></span> BLACKWOOD VALLEY <button id="sound">SOUND OFF</button></div></header><main id="landing"><div class="eyebrow">A MULTIPLAYER GAME OF DISAPPEARING</div><h1>The woods<br>keep <i>secrets.</i></h1><p>A quiet village. A restless seeker. And a hundred<br>places to become invisible. Find yours.</p><div class="joincard"><div class="card-top"><span>ENTER THE WILDERNESS</span><span>01 — 10 PLAYERS</span></div><label>YOUR CALLSIGN<input id="name" maxlength="20" placeholder="Wanderer" autocomplete="off"></label><div class="actions"><button id="create" class="primary">Create a room <span>${icon("arrow")}</span></button><button id="practice">Explore solo ${icon("arrow")}</button></div><div class="joinline"><input id="code" maxlength="6" placeholder="ROOM CODE" aria-label="Room code"><button id="join">Join friends ${icon("next")}</button></div><div id="error" role="alert"></div></div><div class="features"><span>${icon("users")} &nbsp; LIVE MULTIPLAYER</span><span>${icon("move")} &nbsp; EXPLORE & HIDE</span><span>${icon("timer")} &nbsp; 3 MINUTE HUNT</span></div></main><aside id="location"><span>THE FIRST PLAYGROUND</span><h3>Blackwood<br>Valley</h3><p>Cabins, tall pines & forgotten trails.</p><div>190 × 190 M &nbsp; / &nbsp; WOODLAND</div></aside><footer id="footer"><span>LEAVE NO TRACE. MAKE NO SOUND.</span><button id="rules">How to play <span>${icon("arrow")}</span></button><span>BUILT FOR THE CHASE &nbsp; ${icon("forest")}</span></footer><div id="hud" hidden><div class="hudtop"><div><small id="room"></small><div class="room-invite"><span>INVITE FRIENDS</span><div class="invite-code-row"><strong id="invite-code"></strong><button id="copy-code" type="button">${icon("copy")} Copy code</button></div><div class="invite-actions"><button id="copy-link" type="button">${icon("link")} Copy invite link</button><button id="share-room" type="button">${icon("share")} Share</button></div><div id="invite-status" role="status" aria-live="polite"></div><input id="invite-fallback" aria-label="Invite to copy manually" readonly hidden></div><h2 id="role"></h2></div><div class="timer"><small id="phase"></small><strong id="timer">00:00</strong></div></div><div id="notice"></div><div id="roster"></div><div id="crosshair">${icon("crosshair")}</div><div id="touch-controls" hidden><div id="joystick" aria-hidden="true"><div id="joystick-thumb"></div></div><div id="touch-actions"><button id="touch-jump" type="button" aria-label="Jump">JUMP</button><button id="touch-crouch" type="button" aria-label="Crouch">CROUCH</button><button id="touch-sprint" type="button" aria-label="Sprint">SPRINT</button></div><div id="touch-rotate-notice">${icon("forest")}<span>Turn your device for a better view</span></div></div><div class="hudbottom"><div><small>STAMINA</small><progress id="stamina" max="100" value="100"></progress></div><div class="keys">W A S D &nbsp; Move &nbsp; · &nbsp; SHIFT Sprint &nbsp; · &nbsp; C Crouch<br>SPACE Jump &nbsp; · &nbsp; E Tag &nbsp; · &nbsp; Mouse Look &nbsp; · &nbsp; ESC Release</div><button id="start" class="primary">Start round ${icon("next")}</button><button id="leave">Leave</button></div><div id="tag-controls"><button id="tag-action" type="button">${icon("target")} <kbd>E</kbd> Tag</button><div id="tag-hint"></div><div id="tag-feedback" role="status" aria-live="polite"></div></div><button id="lock">Click to explore</button></div><dialog id="help"><button id="close" aria-label="Close rules">${icon("close")}</button><div class="eyebrow">THE RULES OF THE WOODS</div><h2>Hide well.<br>Seek carefully.</h2><p>One player becomes the seeker. Everyone else gets <b>25 seconds</b> to disappear while the seeker waits.</p><p>The seeker has <b>3 minutes</b> to find everyone. Get within 2.5 meters and ${isTouch ? "tap <b>Tag</b>" : "press <b>E</b>"} to tag. Walls block tags. Hiders win if anyone survives.</p><p>${isTouch ? "Use the joystick to walk and drag the screen to look. Tap Sprint to run and Crouch to duck." : "Use WASD to walk, the mouse to look, Shift to sprint, C to crouch, and Space to jump."} Sprinting drains stamina. Walk to recover.</p><p>Create a room and share its code. The host starts each round; the seeker rotates. Solo exploration includes four practice bots.</p><small>${isTouch ? "Optimized for touchscreens — best in landscape." : "Desktop keyboard and mouse recommended."}</small></dialog>`;
+app.innerHTML = `<canvas id="world"></canvas><div class="vignette"></div><header><a class="brand">${icon("forest")} HIDEWILD<span>FIELD NOTES / VOL. 01</span></a><div class="header-right"><span class="dot"></span> BLACKWOOD VALLEY <button id="sound">SOUND OFF</button></div></header><main id="landing"><div class="eyebrow">A MULTIPLAYER GAME OF DISAPPEARING</div><h1>The woods<br>keep <i>secrets.</i></h1><p>A quiet village. A restless seeker. And a hundred<br>places to become invisible. Find yours.</p><div class="joincard"><div class="card-top"><span>ENTER THE WILDERNESS</span><span>01 — 10 PLAYERS</span></div><label>YOUR CALLSIGN<input id="name" maxlength="20" placeholder="Wanderer" autocomplete="off"></label><div class="actions"><button id="create" class="primary">Create a room <span>${icon("arrow")}</span></button><button id="practice">Explore solo ${icon("arrow")}</button></div><div class="joinline"><input id="code" maxlength="6" placeholder="ROOM CODE" aria-label="Room code"><button id="join">Join friends ${icon("next")}</button></div><div id="error" role="alert"></div></div><div class="features"><span>${icon("users")} &nbsp; LIVE MULTIPLAYER</span><span>${icon("move")} &nbsp; EXPLORE & HIDE</span><span>${icon("timer")} &nbsp; 3 MINUTE HUNT</span></div></main><aside id="location"><span>THE FIRST PLAYGROUND</span><h3>Blackwood<br>Valley</h3><p>Cabins, tall pines & forgotten trails.</p><div>190 × 190 M &nbsp; / &nbsp; WOODLAND</div></aside><footer id="footer"><span>LEAVE NO TRACE. MAKE NO SOUND.</span><button id="rules">How to play <span>${icon("arrow")}</span></button><span>BUILT FOR THE CHASE &nbsp; ${icon("forest")}</span></footer><div id="hud" hidden><div class="hudtop"><div><small id="room"></small><div class="room-invite"><button id="invite-toggle" type="button">${icon("users")} <span>Invite friends</span> ${icon("chevronDown")}</button><div class="invite-body"><div class="invite-body-inner"><div class="invite-code-row"><strong id="invite-code"></strong><button id="copy-code" type="button">${icon("copy")} Copy code</button></div><div class="invite-actions"><button id="copy-link" type="button">${icon("link")} Copy invite link</button><button id="share-room" type="button">${icon("share")} Share</button></div><div id="invite-status" role="status" aria-live="polite"></div><input id="invite-fallback" aria-label="Invite to copy manually" readonly hidden></div></div></div><h2 id="role"></h2></div><div class="timer"><small id="phase"></small><strong id="timer">00:00</strong></div></div><div id="notice"></div><div id="roster"></div><div id="crosshair">${icon("crosshair")}</div><div id="blindfold" hidden><div class="towel-weave"></div><div class="blindfold-inner"><span class="eyebrow">EYES COVERED</span><h2>No peeking.</h2><p id="blindfold-text">Everyone is slipping into the woods to hide.</p><strong id="blindfold-timer">25</strong><span>seconds until the towel drops</span></div></div><div id="touch-controls" hidden><div id="joystick" aria-hidden="true"><div id="joystick-thumb"></div></div><div id="touch-actions"><button id="touch-crouch" type="button" aria-label="Crouch">${icon("chevronDown")}<span>Crouch</span></button><button id="touch-jump" type="button" aria-label="Jump">${icon("chevronUp")}<span>Jump</span></button></div></div><div class="hudbottom"><div><small>STAMINA</small><progress id="stamina" max="100" value="100"></progress></div><div class="keys">W A S D &nbsp; Move &nbsp; · &nbsp; SHIFT Sprint &nbsp; · &nbsp; C Crouch<br>SPACE Jump &nbsp; · &nbsp; E Tag &nbsp; · &nbsp; Mouse Look &nbsp; · &nbsp; ESC Release</div><button id="start" class="primary">Start round ${icon("next")}</button><button id="leave">Leave</button></div><div id="tag-controls"><button id="tag-action" type="button">${icon("target")} <kbd>E</kbd> Tag</button><div id="tag-hint"></div><div id="tag-feedback" role="status" aria-live="polite"></div></div><button id="lock">Click to explore</button></div><dialog id="help"><button id="close" aria-label="Close rules">${icon("close")}</button><div class="eyebrow">THE RULES OF THE WOODS</div><h2>Hide well.<br>Seek carefully.</h2><p>One player becomes the seeker. Everyone else gets <b>25 seconds</b> to disappear while the seeker waits.</p><p>The seeker has <b>3 minutes</b> to find everyone. Get within 2.5 meters and ${isTouch ? "tap <b>Tag</b>" : "press <b>E</b>"} to tag. Walls block tags. Hiders win if anyone survives.</p><p>${isTouch ? "Use the joystick to walk (push to the edge to sprint) and drag the screen to look. Tap Crouch to duck and Jump to hop over cover." : "Use WASD to walk, the mouse to look, Shift to sprint, C to crouch, and Space to jump."} Sprinting drains stamina. Walk to recover.</p><p>Create a room and share its code. The host starts each round; the seeker rotates. Solo exploration includes four practice bots.</p><small>${isTouch ? "Optimized for touchscreens — play upright, portrait mode." : "Desktop keyboard and mouse recommended."}</small></dialog>`;
 const inviteCode = new URLSearchParams(location.search).get("room");
 if (inviteCode)
   document.querySelector("#code").value = inviteCode
@@ -27,9 +29,9 @@ const renderer = new THREE.WebGLRenderer({
   canvas: document.querySelector("canvas"),
   antialias: true,
 });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.3 : 1.7));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = isTouch ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
@@ -43,7 +45,8 @@ scene.add(new THREE.HemisphereLight(0xe3f0e2, 0x52543c, 2.2));
 const sun = new THREE.DirectionalLight(0xffe2ad, 3);
 sun.position.set(-35, 60, 20);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+const shadowRes = isTouch ? 1024 : 2048;
+sun.shadow.mapSize.set(shadowRes, shadowRes);
 Object.assign(sun.shadow.camera, {
   left: -90,
   right: 90,
@@ -68,10 +71,10 @@ function box(x, y, z, w, h, d, c, parent = scene) {
   parent.add(m);
   return m;
 }
-function cone(x, y, z, r, h, c, parent = scene) {
+function cone(x, y, z, r, h, c, parent = scene, shadow = true) {
   const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), mat(c));
   m.position.set(x, y, z);
-  m.castShadow = true;
+  m.castShadow = shadow;
   parent.add(m);
   return m;
 }
@@ -124,7 +127,7 @@ for (let i = 0; i < 1300; i++) {
   const x = Math.sin(i * 127.1) * 92,
     z = Math.sin(i * 311.7) * 92;
   if (Math.abs(x) < 7 || Math.abs(z) < 5 || blocked(x, z)) continue;
-  cone(x, 0.18, z, 0.12, 0.4, i % 3 ? "#82915a" : "#b8ad71");
+  cone(x, 0.18, z, 0.12, 0.4, i % 3 ? "#82915a" : "#b8ad71", scene, false);
 }
 for (let i = 0; i < 20; i++) {
   const x = -80 + i * 8;
@@ -196,10 +199,36 @@ async function join(mode) {
       $("#lock").hidden = true;
       $("#touch-controls").hidden = false;
     }
+    requestWakeLock();
     source = new EventSource(API_BASE + "/api/events?token=" + session.token);
+    let prevPhase = null,
+      prevMessage = null,
+      prevRemaining = null;
     source.onmessage = (e) => {
       state = JSON.parse(e.data);
       updateHUD();
+      if (audio.isOn()) {
+        if (state.phase !== prevPhase) {
+          audio.setPhase(state.phase);
+          if (prevPhase === "hide" && state.phase === "seek")
+            audio.playHuntStart();
+          if (state.phase === "ended")
+            audio.playRoundEnd(/Hiders win/.test(state.message));
+          prevPhase = state.phase;
+        }
+        if (
+          state.message &&
+          state.message !== prevMessage &&
+          /was found!$/.test(state.message)
+        )
+          audio.playCaughtSting();
+        if (state.phase === "hide" && state.remaining !== prevRemaining) {
+          const count = HIDE_SECONDS - state.remaining;
+          if (count >= 1 && count <= HIDE_SECONDS) audio.announceCount(count);
+        }
+      }
+      prevRemaining = state.phase === "hide" ? state.remaining : null;
+      prevMessage = state.message;
     };
     source.onerror = () => {
       $("#notice").textContent =
@@ -245,6 +274,17 @@ $("#start").onclick = () =>
     (e) => ($("#notice").textContent = e.message),
   );
 $("#leave").onclick = () => location.reload();
+let wakeLock = null;
+async function requestWakeLock() {
+  try {
+    wakeLock = await navigator.wakeLock?.request("screen");
+  } catch {
+    wakeLock = null;
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (session && document.visibilityState === "visible") requestWakeLock();
+});
 async function capture() {
   if (isTouch) return;
   controlsActive = true;
@@ -307,7 +347,7 @@ window.addEventListener("mousemove", (e) => {
 
 if (isTouch) {
   $(".keys").textContent =
-    "Left thumb: move · Drag screen: look · Tag button: catch";
+    "Left thumb: move (push to the edge to sprint) · Drag screen: look";
   const joystickEl = $("#joystick"),
     thumbEl = $("#joystick-thumb");
   let joyTouchId = null;
@@ -326,11 +366,15 @@ if (isTouch) {
     thumbEl.style.transform = `translate(${dx}px,${dy}px)`;
     joySide = -dx / max;
     joyForward = -dy / max;
+    touchSprint = dist / max > 0.72;
+    joystickEl.classList.toggle("sprinting", touchSprint);
   }
   function joystickReset() {
     joyTouchId = null;
     joySide = 0;
     joyForward = 0;
+    touchSprint = false;
+    joystickEl.classList.remove("sprinting");
     thumbEl.style.transform = "translate(0,0)";
   }
   joystickEl.addEventListener(
@@ -406,7 +450,6 @@ if (isTouch) {
   renderer.domElement.addEventListener("touchcancel", lookEnd);
 
   const jumpBtn = $("#touch-jump"),
-    sprintBtn = $("#touch-sprint"),
     crouchBtn = $("#touch-crouch");
   jumpBtn.addEventListener(
     "touchstart",
@@ -423,21 +466,6 @@ if (isTouch) {
   };
   jumpBtn.addEventListener("touchend", jumpEnd);
   jumpBtn.addEventListener("touchcancel", jumpEnd);
-  sprintBtn.addEventListener(
-    "touchstart",
-    (e) => {
-      touchSprint = true;
-      sprintBtn.classList.add("active");
-      e.preventDefault();
-    },
-    { passive: false },
-  );
-  const sprintEnd = () => {
-    touchSprint = false;
-    sprintBtn.classList.remove("active");
-  };
-  sprintBtn.addEventListener("touchend", sprintEnd);
-  sprintBtn.addEventListener("touchcancel", sprintEnd);
   crouchBtn.addEventListener(
     "touchstart",
     (e) => {
@@ -447,17 +475,6 @@ if (isTouch) {
     },
     { passive: false },
   );
-
-  function orientationCheck() {
-    const portrait = innerHeight > innerWidth;
-    $("#touch-rotate-notice").hidden = !(
-      session &&
-      portrait &&
-      innerWidth < 620
-    );
-  }
-  window.addEventListener("resize", orientationCheck);
-  orientationCheck();
 }
 function updateHUD() {
   const me = state.players.find((p) => p.id === session.id);
@@ -504,42 +521,49 @@ function updateHUD() {
       ? "Waiting for a friend…"
       : (state.phase === "ended" ? "Play again " : "Start round ") +
         icon("next");
+  updateBlindfold(me);
+}
+const blindfoldEl = $("#blindfold");
+function updateBlindfold(me) {
+  const covered = state.phase === "hide" && me.role === "seeker" && !me.caught;
+  if (covered) {
+    blindfoldEl.hidden = false;
+    blindfoldEl.classList.remove("lifting");
+    $("#blindfold-timer").textContent = state.remaining;
+  } else if (!blindfoldEl.hidden && !blindfoldEl.classList.contains("lifting")) {
+    blindfoldEl.classList.add("lifting");
+    audio.playTowelDrop();
+    setTimeout(() => {
+      blindfoldEl.hidden = true;
+      blindfoldEl.classList.remove("lifting");
+    }, 750);
+  }
 }
 $("#sound").onclick = () => {
-  if (audioCtx) {
-    audioCtx.close();
-    audioCtx = null;
-    $("#sound").textContent = "SOUND OFF";
-    return;
-  }
-  audioCtx = new AudioContext();
-  const buffer = audioCtx.createBuffer(
-    1,
-    audioCtx.sampleRate * 3,
-    audioCtx.sampleRate,
-  );
-  const data = buffer.getChannelData(0);
-  let last = 0;
-  for (let i = 0; i < data.length; i++) {
-    last = (last + Math.random() * 0.02 - 0.01) * 0.99;
-    data[i] = last;
-  }
-  const s = audioCtx.createBufferSource();
-  s.buffer = buffer;
-  s.loop = true;
-  const gain = audioCtx.createGain();
-  gain.gain.value = 0.3;
-  s.connect(gain).connect(audioCtx.destination);
-  s.start();
-  $("#sound").textContent = "SOUND ON";
+  const on = audio.toggle();
+  $("#sound").textContent = on ? "SOUND ON" : "SOUND OFF";
+  if (on && state) audio.setPhase(state.phase);
 };
-function resize() {
-  camera.aspect = innerWidth / innerHeight;
+let lastW = innerWidth,
+  lastH = innerHeight,
+  resizeRAF = null;
+function applyResize() {
+  resizeRAF = null;
+  camera.aspect = lastW / lastH;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+  renderer.setSize(lastW, lastH);
+}
+function resize() {
+  const w = innerWidth,
+    h = innerHeight;
+  if (w === lastW && h === lastH) return;
+  lastW = w;
+  lastH = h;
+  if (resizeRAF) cancelAnimationFrame(resizeRAF);
+  resizeRAF = requestAnimationFrame(applyResize);
 }
 window.addEventListener("resize", resize);
-resize();
+applyResize();
 let prev = performance.now();
 function animate(t) {
   requestAnimationFrame(animate);
@@ -639,6 +663,9 @@ async function copyInvite(value, success) {
     status.textContent = "Select and copy below (Ctrl+C or ⌘C).";
   }
 }
+if (!isTouch) $(".room-invite").classList.add("expanded");
+$("#invite-toggle").onclick = () =>
+  $(".room-invite").classList.toggle("expanded");
 $("#copy-code").onclick = () => copyInvite(session.code, "Room code copied.");
 $("#copy-link").onclick = () => copyInvite(inviteUrl(), "Invite link copied.");
 $("#share-room").onclick = async () => {

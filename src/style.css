@@ -70,10 +70,14 @@ button {
   font: inherit;
   cursor: pointer;
   border: 1px solid #ffffff40;
+  border-radius: 10px;
   color: inherit;
   background: #233d3022;
   padding: 15px 20px;
-  transition: 0.2s;
+  transition:
+    background 0.2s,
+    transform 0.2s,
+    box-shadow 0.2s;
 }
 button:hover {
   background: #fff2ce22;
@@ -169,10 +173,14 @@ label input {
   background: #dce5b2;
   color: #253729;
   border-color: #dce5b2;
+  border-radius: 14px;
   font-weight: 600;
 }
 .primary:hover {
   background: #ecf1cf;
+}
+.primary:active {
+  transform: scale(0.97);
 }
 .primary span {
   float: right;
@@ -338,6 +346,80 @@ progress {
   left: 50%;
   transform: translateX(-50%);
   background: #263d30e8;
+}
+#blindfold {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #ece7d4;
+  transform: translateY(0);
+  opacity: 1;
+  transition:
+    transform 0.7s cubic-bezier(0.6, 0, 0.35, 1),
+    opacity 0.6s ease-in 0.15s;
+}
+#blindfold.lifting {
+  transform: translateY(-104%) rotate(-1.5deg);
+  opacity: 0;
+}
+.towel-weave {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      135deg,
+      #12160f,
+      #12160f 14px,
+      #191d14 14px,
+      #191d14 28px
+    ),
+    radial-gradient(ellipse at 50% 40%, #23281c, #0c0e0a 78%);
+}
+.blindfold-inner {
+  position: relative;
+  padding: 0 40px;
+  max-width: 340px;
+}
+.blindfold-inner .eyebrow {
+  color: #c3cbaa;
+}
+.blindfold-inner h2 {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 40px;
+  margin: 14px 0 10px;
+}
+.blindfold-inner p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #d3d7c2;
+  margin: 0 0 22px;
+}
+#blindfold-timer {
+  display: block;
+  font-family: Georgia, serif;
+  font-size: 64px;
+  font-variant-numeric: tabular-nums;
+  color: #dce5b2;
+  line-height: 1;
+}
+.blindfold-inner > span:last-child {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #a8b096;
+  margin-top: 8px;
+}
+@media (max-width: 420px) {
+  .blindfold-inner h2 {
+    font-size: 30px;
+  }
+  #blindfold-timer {
+    font-size: 52px;
+  }
 }
 dialog {
   background: #26392e;
@@ -574,13 +656,47 @@ button:focus-visible {
   background: #20372ee8;
   border: 1px solid #c9d7aa45;
   margin: 12px 0 16px;
-  padding: 12px 14px;
   width: 280px;
+  overflow: hidden;
 }
-.room-invite > span {
-  font-size: 8px;
-  letter-spacing: 2px;
-  color: #b6c4aa;
+#invite-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  padding: 12px 14px;
+  font-size: 9px;
+  letter-spacing: 1.6px;
+  color: #dce5b2;
+  background: transparent;
+}
+#invite-toggle span {
+  flex: 1;
+  text-align: left;
+}
+#invite-toggle .icon:last-child {
+  width: 13px;
+  height: 13px;
+  transition: transform 0.2s;
+}
+.room-invite.expanded #invite-toggle .icon:last-child {
+  transform: rotate(180deg);
+}
+.invite-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.25s ease;
+}
+.invite-body-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+.room-invite.expanded .invite-body {
+  grid-template-rows: 1fr;
+}
+.invite-body-inner > div {
+  padding: 0 14px 12px;
 }
 .invite-code-row {
   display: flex;
@@ -626,7 +742,6 @@ button:focus-visible {
 @media (max-width: 700px) {
   .room-invite {
     width: 240px;
-    padding: 10px;
   }
   .hudtop h2 {
     font-size: 26px;
@@ -738,6 +853,7 @@ footer .icon {
 html,
 body {
   height: 100%;
+  overflow: hidden;
   overscroll-behavior: none;
 }
 button {
@@ -779,26 +895,37 @@ header {
   position: absolute;
   left: calc(22px + env(safe-area-inset-left));
   bottom: calc(22px + env(safe-area-inset-bottom));
-  width: 112px;
-  height: 112px;
+  width: 104px;
+  height: 104px;
   border-radius: 50%;
   background: #ffffff12;
   border: 1px solid #ffffff3d;
   pointer-events: auto;
   touch-action: none;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+#joystick.sprinting {
+  background: #dce5b21f;
+  border-color: #dce5b280;
 }
 #joystick-thumb {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 48px;
-  height: 48px;
-  margin: -24px 0 0 -24px;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
   border-radius: 50%;
   background: #dce5b2d9;
   border: 1px solid #ffffff70;
   box-shadow: 0 4px 14px #0006;
   pointer-events: none;
+  transition: background 0.15s;
+}
+#joystick.sprinting #joystick-thumb {
+  background: #f3f6dd;
 }
 #touch-actions {
   position: absolute;
@@ -809,60 +936,93 @@ header {
   pointer-events: auto;
 }
 #touch-actions button {
-  width: 70px;
-  height: 46px;
+  width: 56px;
+  height: 54px;
   border-radius: 10px;
-  font-size: 9px;
-  letter-spacing: 1.2px;
+  font-size: 8px;
+  letter-spacing: 1px;
   padding: 0;
+  background: #263d30c2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+#touch-actions button .icon {
+  width: 18px;
+  height: 18px;
+  margin: 0;
 }
 #touch-actions button.active {
   background: #dce5b2;
   color: #20372e;
   border-color: #dce5b2;
 }
-#touch-rotate-notice {
-  position: fixed;
-  inset: 0;
+html.touch #tag-controls {
+  right: calc(146px + env(safe-area-inset-right));
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  max-width: 140px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  align-items: flex-end;
+}
+html.touch #tag-action {
+  height: 54px;
+  box-sizing: border-box;
+  padding: 0 18px;
+  display: flex;
   align-items: center;
   justify-content: center;
-  background: #182720f0;
-  color: #e7eddb;
-  font-size: 13px;
-  letter-spacing: 1px;
-  text-align: center;
-  padding: 0 40px;
-  pointer-events: auto;
-  z-index: 9;
-}
-#touch-rotate-notice .icon {
-  width: 40px;
-  height: 40px;
-  animation: rotate-hint 1.8s ease-in-out infinite;
-}
-@keyframes rotate-hint {
-  0%,
-  100% {
-    transform: rotate(0);
-  }
-  50% {
-    transform: rotate(90deg);
-  }
-}
-html.touch #tag-controls {
-  right: calc(22px + env(safe-area-inset-right));
-  bottom: calc(80px + env(safe-area-inset-bottom));
-  max-width: 170px;
+  gap: 8px;
 }
 html.touch #tag-action kbd,
-html.touch #tag-hint {
+html.touch #tag-hint,
+html.touch .keys {
   display: none;
 }
+html.touch #tag-feedback {
+  margin-top: 8px;
+}
 html.touch .hudbottom {
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  padding: 10px 14px;
+  gap: 10px;
+}
+html.touch .hudbottom small {
+  display: none;
+}
+html.touch progress {
+  width: 90px;
+}
+html.touch #start {
+  flex: 1;
+  border-radius: 999px;
+  padding: 13px 16px;
+  font-size: 12px;
+  box-shadow: 0 4px 16px #0004;
+}
+html.touch #leave {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 13px 16px;
+  font-size: 11px;
+  background: #ffffff10;
+}
+html.touch #notice,
+html.touch #roster {
+  top: auto;
   bottom: calc(190px + env(safe-area-inset-bottom));
+  max-height: min(24vh, 170px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html.touch #roster {
+  font-size: 10px;
+  line-height: 1.85;
+}
+html.touch #notice {
+  max-width: 58%;
 }
 @media (max-width: 380px) {
   .brand span {
@@ -873,17 +1033,20 @@ html.touch .hudbottom {
   }
 }
 @media (max-height: 420px) {
-  #touch-rotate-notice {
-    display: none !important;
-  }
   html.touch #joystick,
   html.touch #touch-actions {
     transform: scale(0.85);
   }
   html.touch #tag-controls {
-    bottom: calc(70px + env(safe-area-inset-bottom));
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    right: calc(126px + env(safe-area-inset-right));
   }
   html.touch .hudbottom {
-    bottom: calc(150px + env(safe-area-inset-bottom));
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  html.touch #notice,
+  html.touch #roster {
+    bottom: calc(146px + env(safe-area-inset-bottom));
+    max-height: 16vh;
   }
 }
