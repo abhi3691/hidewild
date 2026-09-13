@@ -17,7 +17,7 @@ test('two clients share a round; host authority, seeker freeze and tags are enfo
  await post('start',{token:a.token});const hiding=await next(s=>s.phase==='hide');assert.equal(hiding.players.find(p=>p.id===a.id).role,'seeker');
  await post('input',{token:a.token,forward:1,yaw:0});const frozen=await next(s=>s.phase==='hide');assert.equal(frozen.players.find(p=>p.id===a.id).z,0);
  assert.equal((await post('join',{name:'Late',code:a.code})).status,409);
- await next(s=>s.phase==='seek');await post('input',{token:a.token,tag:true});const ended=await next(s=>s.phase==='ended');assert.match(ended.message,/Seeker wins/);assert.equal(ended.players.find(p=>p.id===b.id).caught,true);
+ await next(s=>s.phase==='seek');const tagged=await post('tag',{token:a.token});assert.equal(tagged.body.ok,true);const ended=await next(s=>s.phase==='ended');assert.match(ended.message,/Seeker wins/);assert.equal(ended.players.find(p=>p.id===b.id).caught,true);
  await post('start',{token:a.token});const round2=await next(s=>s.phase==='hide');assert.equal(round2.players.find(p=>p.id===b.id).role,'seeker');
  }finally{abort.abort();child.kill()}
 },{timeout:35000});
