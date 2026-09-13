@@ -529,7 +529,11 @@ function updateBlindfold(me) {
   if (covered) {
     blindfoldEl.hidden = false;
     blindfoldEl.classList.remove("lifting");
-    $("#blindfold-timer").textContent = state.remaining;
+    const count = Math.max(
+      1,
+      Math.min(HIDE_SECONDS, HIDE_SECONDS - state.remaining),
+    );
+    $("#blindfold-timer").textContent = count;
   } else if (!blindfoldEl.hidden && !blindfoldEl.classList.contains("lifting")) {
     blindfoldEl.classList.add("lifting");
     audio.playTowelDrop();
