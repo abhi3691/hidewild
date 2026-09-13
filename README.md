@@ -1,4 +1,4 @@
-# Hidewild 5
+# Hidewild 6
 A playable browser-based 3D woodland hide-and-seek prototype, built with Three.js and an authoritative Node multiplayer server.
 
 ## Run
