@@ -33,3 +33,10 @@ Do not put secrets in `VITE_` variables: they are included in the public browser
 
 ### Persistent backend hosting
 `render.yaml` defines a free Render web service with the existing health endpoint and Node 24. Connect the private GitHub repository to Render and create a Blueprint from this file. Free instances sleep after idle periods, so first connections can be slow and rooms reset when the process restarts. For a container host, the Dockerfile packages the same single-process server. Keep one instance until room state is moved to shared storage.
+
+### Live deployment
+- Frontend: https://hidewild.vercel.app
+- Backend: https://hidewild-server.onrender.com
+- Backend health: `/api/health`
+
+The production frontend connects directly to the Render backend. Vercel also forwards `/api/*` for existing clients. E sends a dedicated tag request; the visible Tag button uses the same action and explains invalid attempts. Free backend instances can take roughly a minute to wake after inactivity.
