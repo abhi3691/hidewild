@@ -3,11 +3,14 @@ import { resolve, extname } from "node:path";
 import { randomUUID } from "node:crypto";
 import { stepPlayer } from "@hidewild/game/physics";
 import { attemptTag } from "@hidewild/game/tag";
+import { DIFFICULTIES, difficultyFor } from "@hidewild/game/difficulty";
 export function createGameEngine() {
   const rooms = new Map(),
     sessions = new Map();
   const snapshot = (r) => ({
     code: r.code,
+    practice: r.practice,
+    difficulty: r.difficulty,
     phase: r.phase,
     remaining: Math.max(0, Math.ceil((r.until - Date.now()) / 1000)),
     message: r.message,
@@ -104,6 +107,10 @@ export function createGameEngine() {
             code = randomUUID().slice(0, 6).toUpperCase();
             r = {
               code,
+              practice: !!b.practice,
+              difficulty: Object.hasOwn(DIFFICULTIES, b.difficulty)
+                ? b.difficulty
+                : "normal",
               players: new Map(),
               phase: "lobby",
               until: 0,
@@ -257,10 +264,11 @@ export function createGameEngine() {
             ? Math.atan2(target.x - p.x, target.z - p.z)
             : Math.atan2(p.x - (seeker?.x || 0), p.z - (seeker?.z || 0)) +
               Math.sin(now / 2400 + p.x) * 0.7;
+          const rules = difficultyFor(r);
           p.input = {
-            forward: 1,
+            forward: rules?.speed ?? 1,
             yaw,
-            sprint: !!target,
+            sprint: !!target || !!rules?.sprint,
             tag: true,
             crouch: false,
           };

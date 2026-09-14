@@ -23,6 +23,8 @@ Create a room and send its code or invite link. At least two players are needed;
 
 The original soundtrack, **Secrets in the Pines**, uses soft plucked notes, sustained chords and a heartbeat during the hunt. There is no noise-radio source or external music asset. The browser speaks the blindfold countdown from 25 to 0 while ducking the music; speech follows the server timer without a backlog. Enable Music to start it; background tabs suspend playback.
 
+Solo practice offers Low, Normal, Medium, High and Very High difficulty. Low has slow bots, exact direction/distance hints and 3.5-meter tags; Normal has approximate hints and 3-meter tags; Medium has nearby hints and standard tags. High and Very High remove hints, with sprinting bots on Very High. Multiplayer retains the standard rules.
+
 ## Rooms and reconnects
 A disconnected player keeps their slot for 60 seconds. Refreshing the same tab resumes it from session storage. Rooms and sessions are kept in memory, so server restarts erase them; expired codes show a specific explanation. Rounds in progress reject new players. Free hosting may take about a minute to wake. This is a single-instance prototype with no accounts, persistence or matchmaking.
 

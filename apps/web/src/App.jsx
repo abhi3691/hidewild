@@ -4,6 +4,11 @@ import { icon } from "./icons.js";
 import { audio } from "./audio.js";
 import { sight } from "@hidewild/game/world";
 import { TAG_RANGE } from "@hidewild/game/tag";
+import {
+  DIFFICULTIES,
+  difficultyFor,
+  seekerHint,
+} from "@hidewild/game/difficulty";
 import "./react.css";
 const API = (import.meta.env.VITE_GAME_SERVER_URL || "").replace(/\/$/, "");
 const touch = matchMedia("(pointer: coarse)").matches;
@@ -98,6 +103,7 @@ export default function App() {
     jumpUntil = useRef(0),
     tagBusy = useRef(false),
     look = useRef(null);
+  const [difficulty, setDifficulty] = useState("normal");
   const [showZero, setShowZero] = useState(false);
   const [session, setSession] = useState(null),
     [snap, setSnap] = useState(null),
@@ -147,7 +153,8 @@ export default function App() {
       (p) =>
         p.role === "hider" &&
         !p.caught &&
-        Math.hypot(p.x - me.x, p.z - me.z, p.y - me.y) <= TAG_RANGE &&
+        Math.hypot(p.x - me.x, p.z - me.z, p.y - me.y) <=
+          (difficultyFor(snap)?.tagRange ?? TAG_RANGE) &&
         sight(me, p),
     );
   function resetInput() {
@@ -346,6 +353,7 @@ export default function App() {
         name: name.trim() || "Explorer",
         code: mode === "join" ? code.trim().toUpperCase() : undefined,
         practice: mode === "practice",
+        difficulty,
       });
       sessionRef.current = s;
       setSession(s);
@@ -511,6 +519,21 @@ export default function App() {
                 placeholder="Explorer"
               />
             </label>
+            <label className="difficulty">
+              Solo difficulty
+              <select
+                value={difficulty}
+                onChange={(e) => setDifficulty(e.target.value)}
+                disabled={busy}
+              >
+                {Object.entries(DIFFICULTIES).map(([key, value]) => (
+                  <option key={key} value={key}>
+                    {value.label}
+                  </option>
+                ))}
+              </select>
+              <small>{DIFFICULTIES[difficulty].detail}</small>
+            </label>
             <div className="join-actions">
               <button
                 className="primary"
@@ -635,6 +658,12 @@ export default function App() {
               )}
               <button onClick={() => setInvite(true)}>Invite friends</button>
             </section>
+          )}
+          {hunting && seekerHint(snap, me) && (
+            <div className="seeker-hint">
+              <Icon name="forest" />
+              {seekerHint(snap, me)}
+            </div>
           )}
           <div className="stamina">
             <span>Stamina</span>

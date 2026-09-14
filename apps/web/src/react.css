@@ -662,3 +662,8 @@ h1 em {
     scroll-behavior: auto !important;
   }
 }
+.difficulty {margin-top:12px;}
+.difficulty select {width:100%;min-height:44px;padding:10px;border:1px solid #ffffff35;border-radius:8px;background:#283e32;color:#f5f4e9;font:inherit;font-size:16px;}
+.difficulty small {display:block;line-height:1.4;font-size:12px;opacity:.8;margin:6px 0;}
+.seeker-hint {position:absolute;top:160px;left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);width:max-content;display:flex;align-items:center;gap:8px;background:#21382bea;border:1px solid #d8dfa34d;border-radius:12px;padding:10px 14px;color:#eef2ca;font-size:13px;pointer-events:none;}
+@media(max-height:500px){.seeker-hint{top:106px;max-width:50%;font-size:11px;padding:6px 10px;}}

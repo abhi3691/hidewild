@@ -1,4 +1,5 @@
 import { sight } from "./world.js";
+import { difficultyFor } from "./difficulty.js";
 export const TAG_RANGE = 2.5;
 export function attemptTag(room, seeker) {
   if (room.phase !== "seek")
@@ -25,7 +26,7 @@ export function attemptTag(room, seeker) {
         p.x - seeker.x,
         p.z - seeker.z,
         (p.y || 0) - (seeker.y || 0),
-      ) <= TAG_RANGE,
+      ) <= (difficultyFor(room)?.tagRange ?? TAG_RANGE),
   );
   const target = nearby
     .filter((p) => sight(seeker, p))
@@ -39,7 +40,7 @@ export function attemptTag(room, seeker) {
       ok: false,
       message: nearby.length
         ? "Cover blocks the tag. Find a clear path."
-        : "No hider in reach. Get within 2.5 meters.",
+        : `No hider in reach. Get within ${difficultyFor(room)?.tagRange ?? TAG_RANGE} meters.`,
     };
   target.caught = true;
   room.message = target.name + " was found!";

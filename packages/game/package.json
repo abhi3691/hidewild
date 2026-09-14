@@ -5,6 +5,7 @@
   "exports": {
     "./world": "./world.js",
     "./tag": "./tag.js",
-    "./physics": "./physics.js"
+    "./physics": "./physics.js",
+    "./difficulty": "./difficulty.js"
   }
 }
