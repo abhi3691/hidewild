@@ -1,0 +1,10 @@
+{
+  "name": "@hidewild/game",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    "./world": "./world.js",
+    "./tag": "./tag.js",
+    "./physics": "./physics.js"
+  }
+}

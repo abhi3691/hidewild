@@ -1,0 +1,903 @@
+import React, { useEffect, useRef, useState } from "react";
+import { createWorld } from "./world-view.js";
+import { icon } from "./icons.js";
+import { audio } from "./audio.js";
+import { sight } from "@hidewild/game/world";
+import { TAG_RANGE } from "@hidewild/game/tag";
+import "./react.css";
+const API = (import.meta.env.VITE_GAME_SERVER_URL || "").replace(/\/$/, "");
+const touch = matchMedia("(pointer: coarse)").matches;
+const store = {
+  get(k) {
+    try {
+      return sessionStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  set(k, v) {
+    try {
+      sessionStorage.setItem(k, v);
+    } catch {}
+  },
+  remove(k) {
+    try {
+      sessionStorage.removeItem(k);
+    } catch {}
+  },
+};
+async function request(path, data, timeout = 65000) {
+  let response;
+  try {
+    response = await fetch(`${API}/api/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+      signal: AbortSignal.timeout(timeout),
+    });
+  } catch {
+    throw new Error(
+      "The game server is waking up or your connection was interrupted. Please try again.",
+    );
+  }
+  const text = await response.text();
+  let result;
+  try {
+    result = JSON.parse(text);
+  } catch {
+    throw new Error(
+      "The game server is starting. Wait a moment and try again.",
+    );
+  }
+  if (!response.ok)
+    throw new Error(
+      result.error || result.message || "Unable to connect. Please try again.",
+    );
+  return result;
+}
+function Icon({ name }) {
+  return (
+    <span
+      className="svg-icon"
+      aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: icon(name) }}
+    />
+  );
+}
+const guide = [
+  [
+    "Welcome to Blackwood",
+    "Explore cabins, hide behind trees, and outwit the seeker. Play with friends or learn with four practice bots.",
+  ],
+  [
+    "Find your feet",
+    touch
+      ? "Move with the left joystick. Drag the open scene to look. Use Sprint, Jump, Crouch, and Tag on the right."
+      : "WASD to move, mouse or drag to look, Shift to sprint, Space to jump, C to crouch, and E to tag.",
+  ],
+  [
+    "25 seconds to hide",
+    "The seeker’s eyes are covered while everyone hides. The timer counts down from 25 to 0. Then the hunt begins.",
+  ],
+  [
+    "Three minutes to seek",
+    "Get within 2.5 meters of a hider and tap Tag or press E. Walls block tags. Find everyone to win; hiders win if anyone survives.",
+  ],
+  [
+    "Invite your friends",
+    "Create a room and share its code or link. Keep the host’s game open. Free hosting can take a minute to wake; rooms reset if the server restarts.",
+  ],
+];
+export default function App() {
+  const lastPhase = useRef(null),
+    canvas = useRef(null),
+    world = useRef(null),
+    inputs = useRef({}),
+    sessionRef = useRef(null),
+    snapRef = useRef(null),
+    jumpUntil = useRef(0),
+    tagBusy = useRef(false),
+    look = useRef(null);
+  const [showZero, setShowZero] = useState(false);
+  const [session, setSession] = useState(null),
+    [snap, setSnap] = useState(null),
+    [name, setName] = useState(""),
+    [code, setCode] = useState(
+      new URLSearchParams(location.search).get("room") || "",
+    ),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [connection, setConnection] = useState(""),
+    [music, setMusic] = useState(false),
+    [invite, setInvite] = useState(false),
+    [menu, setMenu] = useState(false),
+    [feedback, setFeedback] = useState(""),
+    [crouch, setCrouch] = useState(false),
+    [sprint, setSprint] = useState(false),
+    [tour, setTour] = useState(() => {
+      try {
+        return localStorage.getItem("hidewild.tour.v2") ? null : 0;
+      } catch {
+        return 0;
+      }
+    }),
+    [copyValue, setCopyValue] = useState("");
+  useEffect(() => {
+    let timer;
+    if (lastPhase.current === "hide" && snap?.phase === "seek") {
+      setShowZero(true);
+      audio.announceCount(0);
+      timer = setTimeout(() => setShowZero(false), 600);
+    }
+    lastPhase.current = snap?.phase;
+    return () => clearTimeout(timer);
+  }, [snap?.phase]);
+  useEffect(() => {
+    if (snap?.phase === "hide" && music) audio.announceCount(snap.remaining);
+    else if (snap?.phase === "lobby" || snap?.phase === "ended" || !session)
+      audio.stopCounting();
+  }, [snap?.phase, snap?.remaining, music, session]);
+  const me = snap?.players.find((p) => p.id === session?.id),
+    host = snap?.players.find((p) => !p.bot),
+    covered = (snap?.phase === "hide" || showZero) && me?.role === "seeker",
+    hunting = snap?.phase === "seek" && me?.role === "seeker" && !me?.caught;
+  const inReach =
+    hunting &&
+    snap.players.some(
+      (p) =>
+        p.role === "hider" &&
+        !p.caught &&
+        Math.hypot(p.x - me.x, p.z - me.z, p.y - me.y) <= TAG_RANGE &&
+        sight(me, p),
+    );
+  function resetInput() {
+    inputs.current = {};
+    jumpUntil.current = 0;
+    look.current = null;
+    setSprint(false);
+    setCrouch(false);
+  }
+  function finishTour() {
+    try {
+      localStorage.setItem("hidewild.tour.v2", "seen");
+    } catch {}
+    setTour(null);
+  }
+  useEffect(() => {
+    let view;
+    try {
+      view = createWorld(canvas.current, touch);
+      world.current = view;
+    } catch {
+      setError(
+        "3D graphics are unavailable. Try a browser with WebGL enabled.",
+      );
+    }
+    return () => view?.dispose();
+  }, []);
+  useEffect(() => {
+    const raw = store.get("hidewild.session");
+    if (!raw) return;
+    let saved;
+    try {
+      saved = JSON.parse(raw);
+    } catch {
+      store.remove("hidewild.session");
+      return;
+    }
+    setBusy(true);
+    request("resume", { token: saved.token })
+      .then((s) => {
+        sessionRef.current = s;
+        setSession(s);
+      })
+      .catch(() => {
+        store.remove("hidewild.session");
+        setError(
+          "Your previous room expired. Create a new room to play again.",
+        );
+      })
+      .finally(() => setBusy(false));
+  }, []);
+  useEffect(() => {
+    snapRef.current = snap;
+    if (snap && session) world.current?.update(snap, session.id);
+    if (snap) audio.setPhase(snap.phase);
+  }, [snap, session]);
+  useEffect(() => {
+    if (!session) return;
+    sessionRef.current = session;
+    store.set("hidewild.session", JSON.stringify(session));
+    setConnection("Connecting to room…");
+    const stream = new EventSource(
+      `${API}/api/events?token=${encodeURIComponent(session.token)}`,
+    );
+    let connected = false;
+    stream.onmessage = (e) => {
+      connected = true;
+      setSnap(JSON.parse(e.data));
+      setConnection("Connected");
+    };
+    stream.onerror = () => {
+      connected = false;
+      setConnection("Reconnecting… Your place is saved for 60 seconds.");
+      resetInput();
+    };
+    let sending = false;
+    const interval = setInterval(async () => {
+      if (sending || !connected) return;
+      sending = true;
+      try {
+        await request(
+          "input",
+          {
+            token: session.token,
+            yaw: world.current?.yaw || 0,
+            ...inputs.current,
+            jump: Date.now() < jumpUntil.current || !!inputs.current.jump,
+          },
+          3000,
+        );
+      } catch {
+      } finally {
+        sending = false;
+      }
+    }, 50);
+    return () => {
+      stream.close();
+      clearInterval(interval);
+    };
+  }, [session]);
+  useEffect(() => {
+    document.body.classList.toggle("playing", !!session);
+    return () => document.body.classList.remove("playing");
+  }, [session]);
+  useEffect(() => {
+    const blur = () => {
+      resetInput();
+      audio.pause();
+    };
+    const visible = () => {
+      if (document.hidden) blur();
+      else audio.resume();
+    };
+    const focus = () => audio.resume();
+    window.addEventListener("focus", focus);
+    window.addEventListener("resize", resetInput);
+    window.addEventListener("blur", blur);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      window.removeEventListener("focus", focus);
+      window.removeEventListener("resize", resetInput);
+      window.removeEventListener("blur", blur);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, []);
+  useEffect(() => {
+    if (tour !== null || invite || menu) {
+      resetInput();
+      if (document.pointerLockElement) document.exitPointerLock();
+    }
+  }, [tour, invite, menu]);
+  useEffect(() => {
+    const held = new Set();
+    const update = () => {
+      inputs.current = {
+        forward: Number(held.has("KeyW")) - Number(held.has("KeyS")),
+        side: Number(held.has("KeyA")) - Number(held.has("KeyD")),
+        sprint: held.has("ShiftLeft") || held.has("ShiftRight"),
+        crouch: held.has("KeyC"),
+        jump: held.has("Space"),
+      };
+    };
+    const down = (e) => {
+      if (
+        !sessionRef.current ||
+        e.target.closest("input,textarea") ||
+        document.querySelector("[role=dialog]")
+      )
+        return;
+      if (e.code === "KeyE") {
+        e.preventDefault();
+        if (!e.repeat) tag();
+        return;
+      }
+      if (
+        [
+          "KeyW",
+          "KeyA",
+          "KeyS",
+          "KeyD",
+          "ShiftLeft",
+          "ShiftRight",
+          "Space",
+          "KeyC",
+        ].includes(e.code)
+      ) {
+        e.preventDefault();
+        held.add(e.code);
+        update();
+      }
+    };
+    const up = (e) => {
+      held.delete(e.code);
+      if (!touch) update();
+    };
+    const clear = () => held.clear();
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", clear);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", clear);
+    };
+  }, []);
+  async function join(mode) {
+    if (busy) return;
+    if (mode === "join" && !/^[A-Z0-9]{6}$/.test(code.trim().toUpperCase())) {
+      setError("Enter the six-character room code from your host.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const s = await request("join", {
+        name: name.trim() || "Explorer",
+        code: mode === "join" ? code.trim().toUpperCase() : undefined,
+        practice: mode === "practice",
+      });
+      sessionRef.current = s;
+      setSession(s);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function tag() {
+    const s = sessionRef.current;
+    if (!s || tagBusy.current) return;
+    tagBusy.current = true;
+    setFeedback("Checking tag…");
+    try {
+      const r = await request("tag", { token: s.token }, 5000);
+      setFeedback(r.message);
+      if (r.ok) audio.playCaughtSting();
+    } catch (e) {
+      setFeedback(e.message);
+    } finally {
+      tagBusy.current = false;
+    }
+  }
+  async function start() {
+    try {
+      await request("start", { token: session.token });
+      setFeedback("");
+    } catch (e) {
+      setFeedback(e.message);
+    }
+  }
+  function leave() {
+    if (sessionRef.current)
+      request("leave", { token: sessionRef.current.token }, 3000).catch(
+        () => {},
+      );
+    resetInput();
+    store.remove("hidewild.session");
+    sessionRef.current = null;
+    setSession(null);
+    setSnap(null);
+    setMenu(false);
+    setInvite(false);
+    world.current?.update(null, null);
+  }
+  async function copy(value) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setFeedback("Copied — send it to a friend.");
+      setCopyValue("");
+    } catch {
+      setCopyValue(value);
+      setFeedback("Select the text below and copy it.");
+    }
+  }
+  const link = session ? `${location.origin}/?room=${session.code}` : "";
+  async function share() {
+    if (!navigator.share) return copy(link);
+    try {
+      await navigator.share({
+        title: "Join Hidewild",
+        text: `Room ${session.code}`,
+        url: link,
+      });
+    } catch (e) {
+      if (e.name !== "AbortError") copy(link);
+    }
+  }
+  function lookStart(e) {
+    if (!session || covered || e.button > 0) return;
+    e.currentTarget.focus();
+    if (!touch && e.currentTarget.requestPointerLock) {
+      const pending = e.currentTarget.requestPointerLock();
+      pending?.catch(() => {});
+    }
+    look.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function lookMove(e) {
+    if (!touch && document.pointerLockElement === canvas.current) {
+      world.current?.look(e.movementX, e.movementY);
+      return;
+    }
+    const p = look.current;
+    if (!p || p.id !== e.pointerId) return;
+    world.current?.look(e.clientX - p.x, e.clientY - p.y);
+    look.current = { ...p, x: e.clientX, y: e.clientY };
+  }
+  const toggleCrouch = () => {
+    const on = !crouch;
+    setCrouch(on);
+    inputs.current.crouch = on;
+  };
+  return (
+    <>
+      <canvas
+        ref={canvas}
+        className="world"
+        tabIndex={0}
+        aria-label="3D woodland game"
+        onPointerDown={lookStart}
+        onPointerMove={lookMove}
+        onPointerUp={() => (look.current = null)}
+        onPointerCancel={() => (look.current = null)}
+      />
+      <div className="shade" />
+      <header className={session ? "compact" : ""}>
+        <a
+          className="brand"
+          href="/"
+          onClick={(e) => {
+            if (session) {
+              e.preventDefault();
+              setMenu(true);
+            }
+          }}
+        >
+          <Icon name="forest" /> HIDEWILD
+        </a>
+        <div className="header-actions">
+          <button
+            onClick={() => {
+              const on = audio.toggle();
+              setMusic(on);
+            }}
+            aria-pressed={music}
+            aria-label={
+              music ? "Mute music and countdown" : "Enable music and countdown"
+            }
+          >
+            {music ? "Music on" : "Music off"}
+          </button>
+          {session && (
+            <button aria-label="Open game menu" onClick={() => setMenu(true)}>
+              <Icon name="users" />
+              Menu
+            </button>
+          )}
+        </div>
+      </header>
+      {!session ? (
+        <main className="landing">
+          <div className="eyebrow">A WOODLAND GAME OF HIDE & SEEK</div>
+          <h1>
+            The woods
+            <br />
+            keep <em>secrets.</em>
+          </h1>
+          <p>
+            Find your hiding place. Bring your friends.
+            <br />
+            Leave the ordinary behind.
+          </p>
+          <section className="join-card">
+            <label>
+              Your callsign
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={20}
+                autoComplete="nickname"
+                placeholder="Explorer"
+              />
+            </label>
+            <div className="join-actions">
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => join("create")}
+              >
+                Create room <Icon name="next" />
+              </button>
+              <button disabled={busy} onClick={() => join("practice")}>
+                Practice solo
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                join("join");
+              }}
+            >
+              <label>
+                Have an invite?
+                <input
+                  aria-label="Room code"
+                  value={code}
+                  onChange={(e) =>
+                    setCode(
+                      e.target.value
+                        .toUpperCase()
+                        .replace(/[^A-Z0-9]/g, "")
+                        .slice(0, 6),
+                    )
+                  }
+                  maxLength={6}
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="ROOM CODE"
+                />
+              </label>
+              <button disabled={busy}>Join</button>
+            </form>
+            {busy && (
+              <p role="status">
+                Connecting… Free servers may take a minute to wake.
+              </p>
+            )}
+            {error && (
+              <p role="alert" className="error">
+                {error}
+              </p>
+            )}
+          </section>
+          <button className="text-button" onClick={() => setTour(0)}>
+            How to play <Icon name="arrow" />
+          </button>
+          <div className="landing-meta">
+            2–10 players · Solo practice · Touch & keyboard
+          </div>
+        </main>
+      ) : (
+        <div className={`game-ui ${touch ? "touch" : ""}`}>
+          <div className="top-hud">
+            <div>
+              <small>
+                {snap?.phase === "lobby"
+                  ? "GATHER YOUR FRIENDS"
+                  : me?.caught
+                    ? "FOUND"
+                    : me?.role === "seeker"
+                      ? "SEEKER"
+                      : "HIDER"}
+              </small>
+              <button className="room-button" onClick={() => setInvite(true)}>
+                Room {session.code} <Icon name="share" />
+              </button>
+            </div>
+            <div className="timer">
+              <small>{snap?.phase || "CONNECTING"}</small>
+              <strong>
+                {snap?.phase === "lobby"
+                  ? "Ready"
+                  : `${Math.floor((snap?.remaining || 0) / 60)}:${String((snap?.remaining || 0) % 60).padStart(2, "0")}`}
+              </strong>
+            </div>
+          </div>
+          <div className="notice" role="status">
+            {connection !== "Connected" ? connection : snap?.message}
+          </div>
+          {snap && ["lobby", "ended"].includes(snap.phase) && (
+            <section className="lobby-panel">
+              <h2>
+                {snap.phase === "ended"
+                  ? "Round finished"
+                  : "Ready when you are."}
+              </h2>
+              <p>
+                {snap.players.length}/10 explorers ·{" "}
+                {host?.id === session.id
+                  ? "You are the host"
+                  : "Waiting for the host"}
+              </p>
+              <div className="player-list">
+                {snap.players.map((p) => (
+                  <span key={p.id}>
+                    <Icon name={p.bot ? "forest" : "user"} />
+                    {p.name}
+                    {p.id === session.id ? " (you)" : ""}
+                  </span>
+                ))}
+              </div>
+              {host?.id === session.id && (
+                <button
+                  className="primary"
+                  disabled={snap.players.length < 2}
+                  onClick={start}
+                >
+                  {snap.players.length < 2
+                    ? "Invite a friend to start"
+                    : snap.phase === "ended"
+                      ? "Play again"
+                      : "Start round"}
+                </button>
+              )}
+              <button onClick={() => setInvite(true)}>Invite friends</button>
+            </section>
+          )}
+          <div className="stamina">
+            <span>Stamina</span>
+            <progress max="100" value={me?.stamina || 0} />
+          </div>
+          {covered && (
+            <div className="blindfold">
+              <Icon name="forest" />
+              <span>EYES COVERED</span>
+              <h2>No peeking.</h2>
+              <strong>{showZero ? 0 : Math.max(0, snap.remaining)}</strong>
+              <p>
+                Seconds until the hunt.
+                <br />
+                Listen to the woods.
+              </p>
+            </div>
+          )}
+          {!covered && !me?.caught && (
+            <>
+              <div className="look-hint">
+                {touch
+                  ? "Drag the scene to look"
+                  : "WASD move · click for mouse look · Shift sprint · Esc release"}
+              </div>
+              {touch ? (
+                <div className="touch-deck">
+                  <Joystick
+                    resetKey={`${menu}-${invite}-${tour}-${connection}`}
+                    onMove={(forward, side) => {
+                      inputs.current.forward = forward;
+                      inputs.current.side = side;
+                    }}
+                  />
+                  <div className="touch-actions">
+                    <button
+                      aria-pressed={sprint}
+                      onPointerDown={(e) => {
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        setSprint(true);
+                        inputs.current.sprint = true;
+                      }}
+                      onPointerUp={() => {
+                        setSprint(false);
+                        inputs.current.sprint = false;
+                      }}
+                      onPointerCancel={() => {
+                        setSprint(false);
+                        inputs.current.sprint = false;
+                      }}
+                    >
+                      Sprint
+                    </button>
+                    <button aria-pressed={crouch} onClick={toggleCrouch}>
+                      Crouch
+                    </button>
+                    <button
+                      onClick={() => (jumpUntil.current = Date.now() + 220)}
+                    >
+                      Jump
+                    </button>
+                    {me?.role === "seeker" && (
+                      <button
+                        className={inReach ? "primary" : ""}
+                        onClick={tag}
+                      >
+                        Tag
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <button
+                  className={`desktop-tag ${inReach ? "primary" : ""}`}
+                  onClick={tag}
+                >
+                  E · Tag
+                </button>
+              )}
+            </>
+          )}
+          <div className="tag-feedback" role="status">
+            {feedback || (inReach ? "Hider in reach — tag now" : "")}
+          </div>
+        </div>
+      )}
+      {tour !== null && (
+        <Modal title={guide[tour][0]} onClose={finishTour}>
+          <span className="eyebrow">
+            FIELD GUIDE · {tour + 1} / {guide.length}
+          </span>
+          <p>{guide[tour][1]}</p>
+          <div className="modal-actions">
+            <button onClick={finishTour}>Skip tour</button>
+            {tour > 0 && (
+              <button onClick={() => setTour(tour - 1)}>Back</button>
+            )}
+            <button
+              className="primary"
+              onClick={() =>
+                tour === guide.length - 1 ? finishTour() : setTour(tour + 1)
+              }
+            >
+              {tour === guide.length - 1 ? "Let’s play" : "Next"}
+            </button>
+          </div>
+        </Modal>
+      )}
+      {invite && (
+        <Modal title="Bring your friends" onClose={() => setInvite(false)}>
+          <p>Share this code while you keep the room open.</p>
+          <strong className="big-code">{session.code}</strong>
+          <div className="modal-actions">
+            <button onClick={() => copy(session.code)}>Copy code</button>
+            <button onClick={() => copy(link)}>Copy link</button>
+            <button className="primary" onClick={share}>
+              Share
+            </button>
+          </div>
+          {copyValue && (
+            <input
+              aria-label="Copy invite manually"
+              readOnly
+              value={copyValue}
+              onFocus={(e) => e.target.select()}
+            />
+          )}
+          <p role="status">{feedback}</p>
+        </Modal>
+      )}
+      {menu && (
+        <Modal title="Game menu" onClose={() => setMenu(false)}>
+          <p>
+            Leaving the page saves your place for 60 seconds. Active rounds keep
+            running.
+          </p>
+          <div className="modal-actions">
+            <button
+              onClick={() => {
+                setMenu(false);
+                setInvite(true);
+              }}
+            >
+              Invite friends
+            </button>
+            <button
+              onClick={() => {
+                setMenu(false);
+                setTour(0);
+              }}
+            >
+              Controls & rules
+            </button>
+            <button onClick={leave}>Leave room</button>
+            <button className="primary" onClick={() => setMenu(false)}>
+              Resume
+            </button>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
+function Joystick({ onMove, resetKey }) {
+  const ref = useRef(null),
+    pointer = useRef(null);
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const reset = () => {
+    pointer.current = null;
+    setPos({ x: 0, y: 0 });
+    onMove(0, 0);
+  };
+  useEffect(() => {
+    reset();
+  }, [resetKey]);
+  useEffect(() => {
+    window.addEventListener("blur", reset);
+    return () => window.removeEventListener("blur", reset);
+  }, []);
+  function move(e) {
+    if (pointer.current !== e.pointerId) return;
+    const r = ref.current.getBoundingClientRect(),
+      dx = e.clientX - r.left - r.width / 2,
+      dy = e.clientY - r.top - r.height / 2,
+      dist = Math.hypot(dx, dy),
+      scale = Math.min(1, 42 / (dist || 1));
+    setPos({ x: dx * scale, y: dy * scale });
+    onMove(
+      dist < 8 ? 0 : (-dy * scale) / 42,
+      dist < 8 ? 0 : (-dx * scale) / 42,
+    );
+  }
+  return (
+    <div
+      ref={ref}
+      className="joystick"
+      role="group"
+      aria-label="Movement joystick"
+      onPointerDown={(e) => {
+        pointer.current = e.pointerId;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        move(e);
+      }}
+      onPointerMove={move}
+      onPointerUp={reset}
+      onPointerCancel={reset}
+      onLostPointerCapture={reset}
+    >
+      <span style={{ transform: `translate(${pos.x}px,${pos.y}px)` }} />
+      <small>MOVE</small>
+    </div>
+  );
+}
+function Modal({ title, onClose, children }) {
+  const panel = useRef(null);
+  useEffect(() => {
+    const previous = document.activeElement;
+    panel.current.focus();
+    function key(e) {
+      if (e.key === "Escape") onClose();
+      if (e.key === "Tab") {
+        const els = [...panel.current.querySelectorAll("button,input")];
+        const first = els[0],
+          last = els.at(-1);
+        if (
+          e.shiftKey &&
+          (document.activeElement === first ||
+            document.activeElement === panel.current)
+        ) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    }
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("keydown", key);
+      previous?.focus();
+    };
+  }, []);
+  return (
+    <div className="modal-overlay">
+      <section
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
+        ref={panel}
+      >
+        <button
+          className="modal-close"
+          onClick={onClose}
+          aria-label="Close dialog"
+        >
+          <Icon name="close" />
+        </button>
+        <h2>{title}</h2>
+        {children}
+      </section>
+    </div>
+  );
+}
