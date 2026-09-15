@@ -142,6 +142,11 @@ header {
   align-items: center;
   gap: 7px;
 }
+.icon-button {
+  padding: 11px;
+  width: 44px;
+  justify-content: center;
+}
 .landing {
   position: relative;
   padding: 55px 7% 45px;
@@ -422,6 +427,15 @@ h1 em {
   line-height: 1.8;
   color: #d1dbc7;
 }
+.tour-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-top: 4px;
+  background: #16281f;
+}
 .modal-close {
   position: absolute;
   right: 14px;
@@ -667,3 +681,42 @@ h1 em {
 .difficulty small {display:block;line-height:1.4;font-size:12px;opacity:.8;margin:6px 0;}
 .seeker-hint {position:absolute;top:160px;left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);width:max-content;display:flex;align-items:center;gap:8px;background:#21382bea;border:1px solid #d8dfa34d;border-radius:12px;padding:10px 14px;color:#eef2ca;font-size:13px;pointer-events:none;}
 @media(max-height:500px){.seeker-hint{top:106px;max-width:50%;font-size:11px;padding:6px 10px;}}
+.ghost-banner {
+  top: 214px;
+  max-width: min(92%, 460px);
+  width: max-content;
+  text-align: left;
+  line-height: 1.5;
+  background: #1a2a3aea;
+  border-color: #9fc2e04d;
+  color: #e8f0f7;
+}
+.ghost-banner .icon {
+  flex-shrink: 0;
+  animation: ghost-float 2.4s ease-in-out infinite;
+}
+@keyframes ghost-float {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.8;
+  }
+  50% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+.ghost-mode .world {
+  filter: saturate(0.55) brightness(1.08) hue-rotate(-6deg);
+}
+.ghost-mode .shade {
+  background:
+    radial-gradient(ellipse at center, transparent 45%, #0d2230cc 100%),
+    linear-gradient(
+      0deg,
+      #0d223066,
+      transparent 30%,
+      transparent 70%,
+      #0d223066
+    );
+}

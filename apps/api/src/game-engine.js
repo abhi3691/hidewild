@@ -3,7 +3,24 @@ import { resolve, extname } from "node:path";
 import { randomUUID, randomInt } from "node:crypto";
 import { stepPlayer } from "@hidewild/game/physics";
 import { attemptTag } from "@hidewild/game/tag";
+import { blocked } from "@hidewild/game/world";
 import { DIFFICULTIES, difficultyFor } from "@hidewild/game/difficulty";
+const BOT_LOOKAHEAD = 2.2;
+const BOT_STEER_OFFSETS = [
+  0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, Math.PI / 2, -Math.PI / 2,
+];
+// Bots aim straight at their target; steer around the nearest obstacle
+// instead of getting stuck against it when that line is blocked.
+function steerAround(p, yaw) {
+  for (const offset of BOT_STEER_OFFSETS) {
+    const a = yaw + offset;
+    if (
+      !blocked(p.x + Math.sin(a) * BOT_LOOKAHEAD, p.z + Math.cos(a) * BOT_LOOKAHEAD)
+    )
+      return a;
+  }
+  return yaw;
+}
 export function createGameEngine() {
   const rooms = new Map(),
     sessions = new Map();
@@ -261,10 +278,11 @@ export function createGameEngine() {
                   (q) => q.role === "hider" && !q.caught,
                 )
               : null;
-          const yaw = target
+          const rawYaw = target
             ? Math.atan2(target.x - p.x, target.z - p.z)
             : Math.atan2(p.x - (seeker?.x || 0), p.z - (seeker?.z || 0)) +
               Math.sin(now / 2400 + p.x) * 0.7;
+          const yaw = steerAround(p, rawYaw);
           const rules = difficultyFor(r);
           p.input = {
             forward: rules?.speed ?? 1,

@@ -70,28 +70,31 @@ function Icon({ name }) {
   );
 }
 const guide = [
-  [
-    "Welcome to Blackwood",
-    "Explore cabins, hide behind trees, and outwit the seeker. Play with friends or learn with four practice bots.",
-  ],
-  [
-    "Find your feet",
-    touch
+  {
+    title: "Welcome to Blackwood",
+    text: "Explore cabins, hide behind trees, and outwit the seeker. Play with friends or learn with four practice bots.",
+  },
+  {
+    title: "Find your feet",
+    text: touch
       ? "Move with the left joystick. Drag the open scene to look. Use Sprint, Jump, Crouch, and Tag on the right."
       : "WASD to move, mouse or drag to look, Shift to sprint, Space to jump, C to crouch, and E to tag.",
-  ],
-  [
-    "25 seconds to hide",
-    "The seeker’s eyes are covered while everyone hides. The timer counts down from 25 to 0. Then the hunt begins.",
-  ],
-  [
-    "Three minutes to seek",
-    "Get within 2.5 meters of a hider and tap Tag or press E. Walls block tags. Find everyone to win; hiders win if anyone survives.",
-  ],
-  [
-    "Invite your friends",
-    "Create a room and share its code or link. Keep the host’s game open. Free hosting can take a minute to wake; rooms reset if the server restarts.",
-  ],
+    video: "movement",
+  },
+  {
+    title: "25 seconds to hide",
+    text: "The seeker’s eyes are covered while everyone hides. The timer counts down from 25 to 0. Then the hunt begins.",
+    video: "hide",
+  },
+  {
+    title: "Three minutes to seek",
+    text: "Get within 2.5 meters of a hider and tap Tag or press E. Walls block tags. Find everyone to win; hiders win if anyone survives.",
+    video: "seek",
+  },
+  {
+    title: "Invite your friends",
+    text: "Create a room and share its code or link. Keep the host’s game open. Free hosting can take a minute to wake; rooms reset if the server restarts.",
+  },
 ];
 export default function App() {
   const lastPhase = useRef(null),
@@ -260,6 +263,10 @@ export default function App() {
     document.body.classList.toggle("playing", !!session);
     return () => document.body.classList.remove("playing");
   }, [session]);
+  useEffect(() => {
+    document.body.classList.toggle("ghost-mode", spectating);
+    return () => document.body.classList.remove("ghost-mode");
+  }, [spectating]);
   useEffect(() => {
     const blur = () => {
       resetInput();
@@ -480,6 +487,7 @@ export default function App() {
         </a>
         <div className="header-actions">
           <button
+            className="icon-button"
             onClick={() => {
               const on = audio.toggle();
               setMusic(on);
@@ -489,12 +497,15 @@ export default function App() {
               music ? "Mute music and countdown" : "Enable music and countdown"
             }
           >
-            {music ? "Music on" : "Music off"}
+            <Icon name="volume" />
           </button>
           {session && (
-            <button aria-label="Open game menu" onClick={() => setMenu(true)}>
-              <Icon name="users" />
-              Menu
+            <button
+              className="icon-button"
+              aria-label="Open game menu"
+              onClick={() => setMenu(true)}
+            >
+              <Icon name="menu" />
             </button>
           )}
         </div>
@@ -604,7 +615,7 @@ export default function App() {
                 {snap?.phase === "lobby"
                   ? "GATHER YOUR FRIENDS"
                   : spectating
-                    ? "SPECTATING"
+                    ? "GHOST MODE"
                     : me?.caught
                       ? "FOUND"
                       : me?.role === "seeker"
@@ -678,9 +689,10 @@ export default function App() {
             </div>
           )}
           {spectating && (
-            <div className="seeker-hint">
-              <Icon name="forest" />
-              You were found. Fly around and watch the rest of the round.
+            <div className="seeker-hint ghost-banner">
+              <Icon name="ghost" />
+              You&rsquo;re a ghost now. Fly freely through walls and trees —
+              nothing can stop you or catch you. Watch the rest of the round.
             </div>
           )}
           {covered && (
@@ -825,11 +837,22 @@ export default function App() {
         </div>
       )}
       {tour !== null && (
-        <Modal title={guide[tour][0]} onClose={finishTour}>
+        <Modal title={guide[tour].title} onClose={finishTour}>
           <span className="eyebrow">
             FIELD GUIDE · {tour + 1} / {guide.length}
           </span>
-          <p>{guide[tour][1]}</p>
+          {guide[tour].video && (
+            <video
+              key={guide[tour].video}
+              className="tour-video"
+              src={`/tour/${guide[tour].video}.webm`}
+              autoPlay
+              loop
+              muted
+              playsInline
+            />
+          )}
+          <p>{guide[tour].text}</p>
           <div className="modal-actions">
             <button onClick={finishTour}>Skip tour</button>
             {tour > 0 && (
