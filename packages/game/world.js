@@ -1,4 +1,6 @@
 export const SIZE = 95;
+export const PLAYER_RADIUS = 0.55;
+export const fences = Array.from({length: 20}, (_, i) => ({x: -80 + i * 8, z: -82}));
 export const obstacles = [];
 export const cabins = [
   [-24, -18, 9, 7],
@@ -40,14 +42,18 @@ export const rocks = [
   [-42, -2, 3, 5],
   [4, 29, 4, 3],
 ];
-for (const [x, z, w, d] of rocks) obstacles.push({ x, z, w, d });
+// Match the rendered rock scale, including the widest part of its mesh.
+for (const [x, z, w, d] of rocks) obstacles.push({ x, z, w: w * 1.2, d: d * 1.2 });
+for (const {x, z} of fences) {
+  obstacles.push({x, z, w: 0.2, d: 0.2}, {x: x + 4, z, w: 8, d: 0.13});
+}
 export function blocked(x, z) {
   return (
-    Math.abs(x) > SIZE ||
-    Math.abs(z) > SIZE ||
+    Math.abs(x) > SIZE - PLAYER_RADIUS ||
+    Math.abs(z) > SIZE - PLAYER_RADIUS ||
     obstacles.some(
       (o) =>
-        Math.abs(x - o.x) < o.w / 2 + 0.4 && Math.abs(z - o.z) < o.d / 2 + 0.4,
+        Math.abs(x - o.x) < o.w / 2 + PLAYER_RADIUS && Math.abs(z - o.z) < o.d / 2 + PLAYER_RADIUS,
     )
   );
 }
@@ -60,6 +66,11 @@ export function sight(a, b) {
   return true;
 }
 export function move(p, dx, dz) {
-  if (!blocked(p.x + dx, p.z)) p.x += dx;
-  if (!blocked(p.x, p.z + dz)) p.z += dz;
+  if (!Number.isFinite(dx) || !Number.isFinite(dz)) return;
+  // Test the whole path, not only its endpoint, including during render smoothing.
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.1));
+  for (let i = 0; i < steps; i++) {
+    if (!blocked(p.x + dx / steps, p.z)) p.x += dx / steps;
+    if (!blocked(p.x, p.z + dz / steps)) p.z += dz / steps;
+  }
 }

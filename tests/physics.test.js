@@ -33,7 +33,7 @@ test("held jump lands without automatic repeated jumping and freeze stops veloci
   assert.equal(p.vz, 0);
 });
 test("sprinting cannot cross world boundary", () => {
-  const p = { ...player(), z: 94.9 };
+  const p = { ...player(), z: 94.3 };
   for (let i = 0; i < 50; i++)
     stepPlayer(p, { forward: 1, sprint: true }, 0.05);
   assert.ok(p.z <= 95);

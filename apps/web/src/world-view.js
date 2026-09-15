@@ -1,14 +1,16 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { cabins, trees, rocks, blocked } from "@hidewild/game/world";
-export function createWorld(canvas, isTouch) {
+import { cabins, trees, rocks, fences, blocked, move } from "@hidewild/game/world";
+export function createWorld(canvas, isTouch, inputsRef) {
   let state = null,
     session = null,
     yaw = Math.PI,
     pitch = 0.3,
     frame,
     receivedAt = 0,
-    cameraDistance = 6;
+    cameraDistance = 6,
+    spectating = false,
+    spectatePos = null;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#a9bbad");
   scene.fog = new THREE.FogExp2("#a9bbad", 0.009);
@@ -118,8 +120,7 @@ export function createWorld(canvas, isTouch) {
     if (Math.abs(x) < 7 || Math.abs(z) < 5 || blocked(x, z)) continue;
     cone(x, 0.18, z, 0.12, 0.4, i % 3 ? "#82915a" : "#b8ad71", scene, false);
   }
-  for (let i = 0; i < 20; i++) {
-    const x = -80 + i * 8;
+  for (const {x} of fences) {
     box(x, 1, -82, 0.2, 2, 0.2, "#6b6650");
     box(x + 4, 1.2, -82, 8, 0.13, 0.13, "#6b6650");
     box(x + 4, 0.6, -82, 8, 0.13, 0.13, "#6b6650");
@@ -219,7 +220,10 @@ export function createWorld(canvas, isTouch) {
           ),
           moving = Math.hypot(p.vx || 0, p.vz || 0) > 0.15;
         if (a.g.position.distanceTo(target) > 8) a.g.position.copy(target);
-        a.g.position.lerp(target, 1 - Math.exp(-dt * 15));
+        const blend = 1 - Math.exp(-dt * 15);
+        if (blocked(a.g.position.x, a.g.position.z)) a.g.position.copy(target);
+        move(a.g.position, (target.x - a.g.position.x) * blend, (target.z - a.g.position.z) * blend);
+        a.g.position.y += (target.y - a.g.position.y) * blend;
         const angle = Math.atan2(
           Math.sin(p.yaw - a.g.rotation.y),
           Math.cos(p.yaw - a.g.rotation.y),
@@ -249,7 +253,38 @@ export function createWorld(canvas, isTouch) {
           avatars.delete(id);
         }
       const me = state.players.find((p) => p.id === session.id);
-      if (me) {
+      spectating = !!me?.caught && state.phase === "seek";
+      if (spectating) {
+        if (!spectatePos) {
+          const rendered = avatars.get(me.id)?.g;
+          spectatePos = rendered
+            ? rendered.position.clone()
+            : new THREE.Vector3(me.x, me.y, me.z);
+          spectatePos.y += 2.4;
+        }
+        const input = inputsRef?.current || {};
+        const speed = (input.sprint ? 17 : 9) * dt;
+        const forward = input.forward || 0,
+          side = input.side || 0;
+        spectatePos.x += (Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed;
+        spectatePos.z += (Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed;
+        spectatePos.y += ((input.jump ? 1 : 0) - (input.crouch ? 1 : 0)) * speed;
+        spectatePos.y = Math.max(1, Math.min(60, spectatePos.y));
+        camera.position.copy(spectatePos);
+        camera.lookAt(
+          spectatePos
+            .clone()
+            .add(
+              new THREE.Vector3(
+                Math.sin(yaw) * Math.cos(pitch),
+                Math.sin(pitch),
+                Math.cos(yaw) * Math.cos(pitch),
+              ),
+            ),
+        );
+        scene.fog.density = 0.009;
+      } else if (me) {
+        spectatePos = null;
         const rendered = avatars.get(me.id).g;
         const focus = rendered.position.clone();
         focus.y += 1.7 * rendered.scale.y;
@@ -301,11 +336,15 @@ export function createWorld(canvas, isTouch) {
       if (!snapshot) {
         for (const a of avatars.values()) scene.remove(a.g);
         avatars.clear();
+        spectating = false;
+        spectatePos = null;
       }
     },
     look(dx, dy) {
       yaw -= dx * 0.005;
-      pitch = Math.max(-0.1, Math.min(1.1, pitch + dy * 0.003));
+      const min = spectating ? -1.5 : -0.1,
+        max = spectating ? 1.5 : 1.1;
+      pitch = Math.max(min, Math.min(max, pitch + dy * 0.003));
     },
     get yaw() {
       return yaw;

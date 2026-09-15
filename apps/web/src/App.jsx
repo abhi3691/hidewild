@@ -146,7 +146,8 @@ export default function App() {
   const me = snap?.players.find((p) => p.id === session?.id),
     host = snap?.players.find((p) => !p.bot),
     covered = (snap?.phase === "hide" || showZero) && me?.role === "seeker",
-    hunting = snap?.phase === "seek" && me?.role === "seeker" && !me?.caught;
+    hunting = snap?.phase === "seek" && me?.role === "seeker" && !me?.caught,
+    spectating = snap?.phase === "seek" && !!me?.caught;
   const inReach =
     hunting &&
     snap.players.some(
@@ -173,7 +174,7 @@ export default function App() {
   useEffect(() => {
     let view;
     try {
-      view = createWorld(canvas.current, touch);
+      view = createWorld(canvas.current, touch, inputs);
       world.current = view;
     } catch {
       setError(
@@ -306,7 +307,10 @@ export default function App() {
         return;
       if (e.code === "KeyE") {
         e.preventDefault();
-        if (!e.repeat) tag();
+        const meNow = snapRef.current?.players.find(
+          (p) => p.id === sessionRef.current?.id,
+        );
+        if (!e.repeat && !meNow?.caught) tag();
         return;
       }
       if (
@@ -599,11 +603,13 @@ export default function App() {
               <small>
                 {snap?.phase === "lobby"
                   ? "GATHER YOUR FRIENDS"
-                  : me?.caught
-                    ? "FOUND"
-                    : me?.role === "seeker"
-                      ? "SEEKER"
-                      : "HIDER"}
+                  : spectating
+                    ? "SPECTATING"
+                    : me?.caught
+                      ? "FOUND"
+                      : me?.role === "seeker"
+                        ? "SEEKER"
+                        : "HIDER"}
               </small>
               <button className="room-button" onClick={() => setInvite(true)}>
                 Room {session.code} <Icon name="share" />
@@ -665,10 +671,18 @@ export default function App() {
               {seekerHint(snap, me)}
             </div>
           )}
-          <div className="stamina">
-            <span>Stamina</span>
-            <progress max="100" value={me?.stamina || 0} />
-          </div>
+          {!spectating && (
+            <div className="stamina">
+              <span>Stamina</span>
+              <progress max="100" value={me?.stamina || 0} />
+            </div>
+          )}
+          {spectating && (
+            <div className="seeker-hint">
+              <Icon name="forest" />
+              You were found. Fly around and watch the rest of the round.
+            </div>
+          )}
           {covered && (
             <div className="blindfold">
               <Icon name="forest" />
@@ -742,6 +756,66 @@ export default function App() {
                 >
                   E · Tag
                 </button>
+              )}
+            </>
+          )}
+          {spectating && (
+            <>
+              <div className="look-hint">
+                {touch
+                  ? "Drag to look · joystick to fly"
+                  : "WASD to fly · mouse look · Shift boost · Space up · C down"}
+              </div>
+              {touch && (
+                <div className="touch-deck">
+                  <Joystick
+                    resetKey={`${menu}-${invite}-${tour}-${connection}`}
+                    onMove={(forward, side) => {
+                      inputs.current.forward = forward;
+                      inputs.current.side = side;
+                    }}
+                  />
+                  <div className="touch-actions">
+                    <button
+                      aria-pressed={sprint}
+                      onPointerDown={(e) => {
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        setSprint(true);
+                        inputs.current.sprint = true;
+                      }}
+                      onPointerUp={() => {
+                        setSprint(false);
+                        inputs.current.sprint = false;
+                      }}
+                      onPointerCancel={() => {
+                        setSprint(false);
+                        inputs.current.sprint = false;
+                      }}
+                    >
+                      Boost
+                    </button>
+                    <button
+                      onPointerDown={(e) => {
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        inputs.current.jump = true;
+                      }}
+                      onPointerUp={() => (inputs.current.jump = false)}
+                      onPointerCancel={() => (inputs.current.jump = false)}
+                    >
+                      Up
+                    </button>
+                    <button
+                      onPointerDown={(e) => {
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        inputs.current.crouch = true;
+                      }}
+                      onPointerUp={() => (inputs.current.crouch = false)}
+                      onPointerCancel={() => (inputs.current.crouch = false)}
+                    >
+                      Down
+                    </button>
+                  </div>
+                </div>
               )}
             </>
           )}
