@@ -10,7 +10,8 @@ export function createWorld(canvas, isTouch, inputsRef) {
     receivedAt = 0,
     cameraDistance = 6,
     spectating = false,
-    spectatePos = null;
+    spectatePos = null,
+    followId = null;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#a9bbad");
   scene.fog = new THREE.FogExp2("#a9bbad", 0.009);
@@ -254,7 +255,36 @@ export function createWorld(canvas, isTouch, inputsRef) {
         }
       const me = state.players.find((p) => p.id === session.id);
       spectating = !!me?.caught && state.phase === "seek";
-      if (spectating) {
+      if (!spectating) followId = null;
+      const followed =
+        spectating &&
+        followId &&
+        state.players.find((p) => p.id === followId && !p.caught);
+      if (followed) {
+        spectatePos = null;
+        const rendered = avatars.get(followed.id)?.g;
+        if (rendered) {
+          const focus = rendered.position.clone();
+          focus.y += 1.7 * rendered.scale.y;
+          const distance = 6;
+          const desired = focus
+            .clone()
+            .add(
+              new THREE.Vector3(
+                -Math.sin(yaw) * distance,
+                Math.sin(pitch) * distance + 1,
+                -Math.cos(yaw) * distance,
+              ),
+            );
+          camera.position.lerp(desired, 1 - Math.exp(-dt * 12));
+          camera.lookAt(
+            focus
+              .clone()
+              .add(new THREE.Vector3(Math.sin(yaw) * 3, 0, Math.cos(yaw) * 3)),
+          );
+        }
+        scene.fog.density = 0.009;
+      } else if (spectating) {
         if (!spectatePos) {
           const rendered = avatars.get(me.id)?.g;
           spectatePos = rendered
@@ -338,7 +368,14 @@ export function createWorld(canvas, isTouch, inputsRef) {
         avatars.clear();
         spectating = false;
         spectatePos = null;
+        followId = null;
       }
+    },
+    setFollow(id) {
+      followId = id;
+    },
+    get followId() {
+      return followId;
     },
     look(dx, dy) {
       yaw -= dx * 0.005;

@@ -706,6 +706,34 @@ h1 em {
     opacity: 1;
   }
 }
+.ghost-follow {
+  position: absolute;
+  top: 292px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: calc(100% - 32px);
+}
+.ghost-follow button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  min-height: 36px;
+  padding: 7px 12px;
+}
+.ghost-follow .icon {
+  width: 15px;
+  height: 15px;
+}
+@media (max-height: 500px) {
+  .ghost-follow {
+    top: 220px;
+  }
+}
 .ghost-mode .world {
   filter: saturate(0.55) brightness(1.08) hue-rotate(-6deg);
 }

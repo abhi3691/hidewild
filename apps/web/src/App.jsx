@@ -123,6 +123,7 @@ export default function App() {
     [feedback, setFeedback] = useState(""),
     [crouch, setCrouch] = useState(false),
     [sprint, setSprint] = useState(false),
+    [followId, setFollowId] = useState(null),
     [tour, setTour] = useState(() => {
       try {
         return localStorage.getItem("hidewild.tour.v2") ? null : 0;
@@ -267,6 +268,16 @@ export default function App() {
     document.body.classList.toggle("ghost-mode", spectating);
     return () => document.body.classList.remove("ghost-mode");
   }, [spectating]);
+  useEffect(() => {
+    if (!spectating) setFollowId(null);
+  }, [spectating]);
+  useEffect(() => {
+    if (followId && !snap?.players.some((p) => p.id === followId && !p.caught))
+      setFollowId(null);
+  }, [snap, followId]);
+  useEffect(() => {
+    world.current?.setFollow(followId);
+  }, [followId]);
   useEffect(() => {
     const blur = () => {
       resetInput();
@@ -695,6 +706,24 @@ export default function App() {
               nothing can stop you or catch you. Watch the rest of the round.
             </div>
           )}
+          {spectating && (
+            <div className="ghost-follow" role="group" aria-label="Spectate camera">
+              <button aria-pressed={!followId} onClick={() => setFollowId(null)}>
+                <Icon name="ghost" /> Free fly
+              </button>
+              {snap.players
+                .filter((p) => p.id !== session.id && !p.caught)
+                .map((p) => (
+                  <button
+                    key={p.id}
+                    aria-pressed={followId === p.id}
+                    onClick={() => setFollowId(p.id)}
+                  >
+                    <Icon name={p.bot ? "forest" : "user"} /> {p.name}
+                  </button>
+                ))}
+            </div>
+          )}
           {covered && (
             <div className="blindfold">
               <Icon name="forest" />
@@ -774,11 +803,15 @@ export default function App() {
           {spectating && (
             <>
               <div className="look-hint">
-                {touch
-                  ? "Drag to look · joystick to fly"
-                  : "WASD to fly · mouse look · Shift boost · Space up · C down"}
+                {followId
+                  ? touch
+                    ? "Drag to look around · pick Free fly to move"
+                    : "Mouse look to orbit · pick Free fly to move"
+                  : touch
+                    ? "Drag to look · joystick to fly"
+                    : "WASD to fly · mouse look · Shift boost · Space up · C down"}
               </div>
-              {touch && (
+              {touch && !followId && (
                 <div className="touch-deck">
                   <Joystick
                     resetKey={`${menu}-${invite}-${tour}-${connection}`}
