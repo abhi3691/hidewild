@@ -50,23 +50,26 @@ test(
       assert.equal((await next(() => true)).phase, "lobby");
       await post("start", { token: a.token });
       const hiding = await next((s) => s.phase === "hide");
-      assert.equal(hiding.players.find((p) => p.id === a.id).role, "seeker");
-      await post("input", { token: a.token, forward: 1, yaw: 0 });
+      assert.equal(hiding.players.filter(p => p.role === "seeker").length, 1);
+      const seeker = hiding.players.find(p => p.role === "seeker").id === a.id ? a : b;
+      const hider = seeker.id === a.id ? b : a;
+      await post("input", { token: seeker.token, forward: 1, yaw: 0 });
       const frozen = await next((s) => s.phase === "hide");
-      assert.equal(frozen.players.find((p) => p.id === a.id).z, 0);
+      assert.equal(frozen.players.find((p) => p.id === seeker.id).z, 0);
       assert.equal(
         (await post("join", { name: "Late", code: a.code })).status,
         409,
       );
       await next((s) => s.phase === "seek");
-      const tagged = await post("tag", { token: a.token });
+      const tagged = await post("tag", { token: seeker.token });
       assert.equal(tagged.body.ok, true);
       const ended = await next((s) => s.phase === "ended");
       assert.match(ended.message, /Seeker wins/);
-      assert.equal(ended.players.find((p) => p.id === b.id).caught, true);
+      assert.equal(ended.players.find((p) => p.id === hider.id).caught, true);
       await post("start", { token: a.token });
       const round2 = await next((s) => s.phase === "hide");
-      assert.equal(round2.players.find((p) => p.id === b.id).role, "seeker");
+      assert.equal(round2.players.filter(p => p.role === "seeker").length, 1);
+      assert.equal(round2.players.filter(p => p.role === "hider").length, 1);
     } finally {
       abort.abort();
       child.kill();

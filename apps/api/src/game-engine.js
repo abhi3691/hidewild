@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { resolve, extname } from "node:path";
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomInt } from "node:crypto";
 import { stepPlayer } from "@hidewild/game/physics";
 import { attemptTag } from "@hidewild/game/tag";
 import { DIFFICULTIES, difficultyFor } from "@hidewild/game/difficulty";
@@ -24,7 +24,8 @@ export function createGameEngine() {
     r.until = Date.now() + 25000;
     r.message = "Find your hiding place. The seeker is waiting.";
     let i = 0;
-    const seek = [...r.players.keys()][r.round++ % r.players.size];
+    const seek = [...r.players.keys()][randomInt(r.players.size)];
+    r.round++;
     for (const p of r.players.values()) {
       Object.assign(p, {
         x: i++ * 2 - 2,

@@ -19,7 +19,7 @@ Open http://localhost:5173. API runs on 3011; the dev launcher waits for API hea
 ## Play
 Desktop: WASD move, click the scene for mouse-look (Escape releases it), Shift sprint, C crouch, Space jump, E tag. Touch devices use a joystick, drag-to-look and large action buttons. Sprint is held; crouch toggles. Inputs reset on blur, canceled touches and menus.
 
-Create a room and send its code or invite link. At least two players are needed; solo practice adds four bots. The host starts a round. The seeker waits behind a blindfold with a **25-to-0 countdown**, then hunts for three minutes. A tag needs a hider within 2.5 meters and clear sight. Hiders win if anyone survives. Seekers rotate each round.
+Create a room and send its code or invite link. At least two players are needed; solo practice adds four bots. The host starts a round. The seeker waits behind a blindfold with a **25-to-0 countdown**, then hunts for three minutes. A tag needs a hider within 2.5 meters and clear sight. Hiders win if anyone survives. The seeker is chosen randomly from all players each round, including the first round. The same player can be selected again.
 
 The original soundtrack, **Secrets in the Pines**, uses soft plucked notes, sustained chords and a heartbeat during the hunt. There is no noise-radio source or external music asset. The browser speaks the blindfold countdown from 25 to 0 while ducking the music; speech follows the server timer without a backlog. Enable Music to start it; background tabs suspend playback.
 
