@@ -26,7 +26,7 @@ test(
       };
       const pre = await fetch(base + "join", {
         method: "OPTIONS",
-        headers: { Origin: "https://hidewild.vercel.app" },
+        headers: { Origin: "https://hidewild.example" },
       });
       assert.equal(pre.status, 204);
       const missing = await post("join", { code: "XXXXXX" });

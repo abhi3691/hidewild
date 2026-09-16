@@ -29,9 +29,23 @@ Solo practice offers Low, Normal, Medium, High and Very High difficulty. Low has
 A disconnected player keeps their slot for 60 seconds. Refreshing the same tab resumes it from session storage. Rooms and sessions are kept in memory, so server restarts erase them; expired codes show a specific explanation. Rounds in progress reject new players. Free hosting may take about a minute to wake. This is a single-instance prototype with no accounts, persistence or matchmaking.
 
 ## Hosting
-- Frontend: https://hidewild.vercel.app
-- API: https://hidewild-server.onrender.com/api/health
+Frontend runs on AWS Amplify Hosting; the API runs on AWS Elastic Beanstalk. Both are AWS-native, no Vercel or Render accounts involved.
 
-Vercel builds the web workspace and serves `apps/web/dist`. Set `VITE_GAME_SERVER_URL` to the API origin; `/api/*` forwarding also supports existing clients. Keep Vercel's project root at the repository root.
+**Frontend (Amplify).** `amplify.yml` at the repo root drives the build: `npm ci` then `npm run build --workspace @hidewild/web`, publishing `apps/web/dist`. In the Amplify console, keep the app's root at the repository root and set the environment variable `VITE_GAME_SERVER_URL` to the Elastic Beanstalk API origin (e.g. `https://hidewild-api.<region>.elasticbeanstalk.com`) before building, since Vite inlines it at build time.
 
-Render builds the root Dockerfile with Node 24 and runs `apps/api/dist/main.js`. The `render.yaml` alternative specifies the same start command and `/api/health` check on its free plan. One server instance is required while room state is in memory. Deployment or free-tier sleep resets rooms; issue fresh codes after a restart.
+**API (Elastic Beanstalk), free tier.** The root `Dockerfile` builds both workspaces and starts `node apps/api/dist/main.js` on port 3011. `.ebextensions/healthcheck.config` pins the environment to stay inside the AWS free tier:
+- `EnvironmentType: SingleInstance` — no Application Load Balancer, since an ALB is billed hourly and isn't covered by the free tier.
+- `InstanceType: t3.micro` — the free-tier-eligible size in most regions (a few regions, e.g. older ones, give `t2.micro` instead; check the [free tier instance table](https://aws.amazon.com/free/) for your region and adjust if needed).
+- Health check path `/api/health`.
+
+Deploy it:
+```
+eb init -p docker hidewild-api
+eb create hidewild-api-env --single --instance-type t3.micro
+eb deploy
+```
+The free tier gives 750 instance-hours/month for 12 months, which covers one instance running continuously — don't run a second environment/instance alongside it or you'll exceed the free hours.
+
+Note: EB's Docker platform builds the image on the instance itself. `npm ci` + `tsc` + `vite build` inside `node:24-alpine` can be slow or run tight on memory on a 1 GB `t3.micro`. If `eb deploy` times out or the instance shows out-of-memory in `eb logs`, build and push the image to Amazon ECR from your machine or CI instead, and point EB at that image via a `Dockerrun.aws.json` (`{"AWSEBDockerrunVersion": "1", "Image": {"Name": "<account>.dkr.ecr.<region>.amazonaws.com/hidewild-api:latest"}, "Ports": [{"ContainerPort": 3011}]}`) rather than building in place.
+
+The API already sends permissive CORS headers, so the Amplify-hosted frontend can call it cross-origin. One running instance is required while room state is kept in memory; redeploys or instance replacement reset rooms, so issue fresh codes after either.
