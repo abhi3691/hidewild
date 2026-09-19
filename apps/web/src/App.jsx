@@ -115,12 +115,17 @@ function Icon({ name }) {
 const guide = [
   {
     title: "Welcome to Hidewild",
-    text: "A woodland game of hide & seek across five worlds: Blackwood Forest, Frostpine, Oldtown City, Sunfield Village, and Dune Outpost. Play Classic with one seeker, or Squad Hunt with two or three — in a private room with friends, a public room with strangers, or solo against bots.",
+    text: "A woodland game of hide & seek across five very different worlds. Play Classic with one seeker, or Squad Hunt with two or three — in a private room with friends, a public room with strangers, or solo against bots.",
+    video: "world",
+  },
+  {
+    title: "Five worlds to hide in",
+    text: "Blackwood Forest: dense pines and scattered woodland cabins. Frostpine: snow-covered lodges and icy clearings. Oldtown City: urban blocks, wide streets, and concrete cover. Sunfield Village: clustered cottages around a village green. Dune Outpost: sandstone shelters and sparse desert cover. Pick one from the map list before you create a room.",
     video: "world",
   },
   {
     title: "Make it yours",
-    text: "Before you join, customize your explorer — build, colors, and jointed animation — in the character panel on the landing screen. Your look carries into every room and round.",
+    text: "Before you join, open Customize character on the landing screen: skin tone, hair color and style, and top and trouser color, with a live preview you can idle, walk, run, or crouch. Your look is saved on this browser and shown to everyone else — and seekers always wear an orange armband, so they're never a mystery.",
     video: "world",
   },
   {
