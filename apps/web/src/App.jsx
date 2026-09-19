@@ -858,25 +858,48 @@ export default function App() {
                 Room {session.code} <Icon name="share" />
               </button>
               {snap && ["hide", "seek"].includes(snap.phase) && (
-                <div className="hider-count">
-                  <span className="hiding">
-                    {
-                      snap.players.filter(
-                        (p) => p.role === "hider" && !p.caught,
-                      ).length
-                    }{" "}
-                    hiding
-                  </span>
-                  <span className="dot">·</span>
-                  <span className="found">
-                    {
-                      snap.players.filter(
-                        (p) => p.role === "hider" && p.caught,
-                      ).length
-                    }{" "}
-                    found
-                  </span>
-                </div>
+                <>
+                  <div className="hider-count">
+                    <span className="hiding">
+                      {
+                        snap.players.filter(
+                          (p) => p.role === "hider" && !p.caught,
+                        ).length
+                      }{" "}
+                      hiding
+                    </span>
+                    <span className="dot">·</span>
+                    <span className="found">
+                      {
+                        snap.players.filter(
+                          (p) => p.role === "hider" && p.caught,
+                        ).length
+                      }{" "}
+                      found
+                    </span>
+                  </div>
+                  <div className="hider-list">
+                    {snap.players
+                      .filter((p) => p.role === "hider")
+                      .map((p) => (
+                        <span
+                          key={p.id}
+                          className={`hider-chip ${p.caught ? "caught" : ""}`}
+                        >
+                          <Icon
+                            name={
+                              p.caught
+                                ? "caught"
+                                : p.bot
+                                  ? "forest"
+                                  : "user"
+                            }
+                          />
+                          {p.name}
+                        </span>
+                      ))}
+                  </div>
+                </>
               )}
             </div>
             <div className="timer">

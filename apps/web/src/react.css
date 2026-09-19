@@ -284,6 +284,35 @@ h1 em {
 .hider-count .dot {
   opacity: 0.5;
 }
+.hider-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+  max-width: 220px;
+}
+.hider-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #1a2a1eaa;
+  border: 1px solid #dce5b233;
+  font-size: 10px;
+  color: #dce5b2;
+  white-space: nowrap;
+}
+.hider-chip .icon {
+  width: 11px;
+  height: 11px;
+}
+.hider-chip.caught {
+  color: #e0a5a5;
+  border-color: #e0a5a533;
+  text-decoration: line-through;
+  opacity: 0.7;
+}
 .timer {
   text-align: right;
 }
@@ -644,6 +673,13 @@ h1 em {
     left: 18px;
     right: 18px;
   }
+  .hider-list {
+    max-width: 170px;
+  }
+  .hider-chip {
+    font-size: 9px;
+    padding: 2px 6px;
+  }
   .notice {
     top: 175px;
     font-size: 11px;
@@ -690,6 +726,17 @@ h1 em {
   }
   .top-hud {
     top: 65px;
+  }
+  .hider-count {
+    margin-top: 4px;
+  }
+  .hider-list {
+    margin-top: 3px;
+    max-width: 150px;
+  }
+  .hider-chip {
+    font-size: 9px;
+    padding: 2px 6px;
   }
   .notice {
     top: 125px;
