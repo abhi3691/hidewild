@@ -857,6 +857,27 @@ export default function App() {
               <button className="room-button" onClick={() => setInvite(true)}>
                 Room {session.code} <Icon name="share" />
               </button>
+              {snap && ["hide", "seek"].includes(snap.phase) && (
+                <div className="hider-count">
+                  <span className="hiding">
+                    {
+                      snap.players.filter(
+                        (p) => p.role === "hider" && !p.caught,
+                      ).length
+                    }{" "}
+                    hiding
+                  </span>
+                  <span className="dot">·</span>
+                  <span className="found">
+                    {
+                      snap.players.filter(
+                        (p) => p.role === "hider" && p.caught,
+                      ).length
+                    }{" "}
+                    found
+                  </span>
+                </div>
+              )}
             </div>
             <div className="timer">
               <small>{snap?.phase || "CONNECTING"}</small>
@@ -966,35 +987,36 @@ export default function App() {
             </div>
           )}
           {spectating && (
-            <div className="seeker-hint ghost-banner">
-              <Icon name="ghost" />
-              You&rsquo;re a ghost now. Fly freely through walls and trees —
-              nothing can stop you or catch you. Watch the rest of the round.
-            </div>
-          )}
-          {spectating && (
-            <div
-              className="ghost-follow"
-              role="group"
-              aria-label="Spectate camera"
-            >
-              <button
-                aria-pressed={!followId}
-                onClick={() => setFollowId(null)}
+            <div className="ghost-hud">
+              <div className="seeker-hint ghost-banner">
+                <Icon name="ghost" />
+                You&rsquo;re a ghost now. Fly freely through walls and trees —
+                nothing can stop you or catch you. Watch the rest of the
+                round.
+              </div>
+              <div
+                className="ghost-follow"
+                role="group"
+                aria-label="Spectate camera"
               >
-                <Icon name="ghost" /> Free fly
-              </button>
-              {snap.players
-                .filter((p) => p.id !== session.id && !p.caught)
-                .map((p) => (
-                  <button
-                    key={p.id}
-                    aria-pressed={followId === p.id}
-                    onClick={() => setFollowId(p.id)}
-                  >
-                    <Icon name={p.bot ? "forest" : "user"} /> {p.name}
-                  </button>
-                ))}
+                <button
+                  aria-pressed={!followId}
+                  onClick={() => setFollowId(null)}
+                >
+                  <Icon name="ghost" /> Free fly
+                </button>
+                {snap.players
+                  .filter((p) => p.id !== session.id && !p.caught)
+                  .map((p) => (
+                    <button
+                      key={p.id}
+                      aria-pressed={followId === p.id}
+                      onClick={() => setFollowId(p.id)}
+                    >
+                      <Icon name={p.bot ? "forest" : "user"} /> {p.name}
+                    </button>
+                  ))}
+              </div>
             </div>
           )}
           {covered && (

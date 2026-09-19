@@ -269,6 +269,21 @@ h1 em {
   margin-top: 9px;
   font-size: 12px;
 }
+.hider-count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #dce5b2;
+}
+.hider-count .found {
+  color: #e0a5a5;
+}
+.hider-count .dot {
+  opacity: 0.5;
+}
 .timer {
   text-align: right;
 }
@@ -730,6 +745,21 @@ h1 em {
   .modal {
     max-height: calc(100dvh - 24px);
   }
+  .ghost-hud {
+    top: 92px;
+    gap: 6px;
+  }
+  .ghost-banner {
+    max-width: 60%;
+    font-size: 11px;
+    padding: 6px 10px;
+    line-height: 1.35;
+  }
+  .ghost-follow button {
+    font-size: 11px;
+    min-height: 32px;
+    padding: 5px 10px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -783,8 +813,26 @@ h1 em {
     padding: 6px 10px;
   }
 }
-.ghost-banner {
+.ghost-hud {
+  position: absolute;
   top: 214px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 32px);
+}
+.ghost-hud .ghost-banner {
+  position: static;
+  transform: none;
+}
+.ghost-hud .ghost-follow {
+  position: static;
+  transform: none;
+}
+.ghost-banner {
   max-width: min(92%, 460px);
   width: max-content;
   text-align: left;
@@ -809,10 +857,6 @@ h1 em {
   }
 }
 .ghost-follow {
-  position: absolute;
-  top: 292px;
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -832,8 +876,15 @@ h1 em {
   height: 15px;
 }
 @media (max-height: 500px) {
-  .ghost-follow {
-    top: 220px;
+  .ghost-hud {
+    top: 106px;
+    gap: 6px;
+  }
+  .ghost-banner {
+    max-width: 78%;
+    font-size: 11px;
+    padding: 6px 10px;
+    line-height: 1.35;
   }
 }
 .ghost-mode .world {
