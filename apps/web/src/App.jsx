@@ -115,7 +115,12 @@ function Icon({ name }) {
 const guide = [
   {
     title: "Welcome to Hidewild",
-    text: "Same hide-and-seek rules, five worlds to explore: Blackwood Forest, Frostpine, Oldtown City, Sunfield Village, and Dune Outpost.",
+    text: "A woodland game of hide & seek across five worlds: Blackwood Forest, Frostpine, Oldtown City, Sunfield Village, and Dune Outpost. Play Classic with one seeker, or Squad Hunt with two or three — in a private room with friends, a public room with strangers, or solo against bots.",
+    video: "world",
+  },
+  {
+    title: "Make it yours",
+    text: "Before you join, customize your explorer — build, colors, and jointed animation — in the character panel on the landing screen. Your look carries into every room and round.",
     video: "world",
   },
   {
@@ -132,7 +137,24 @@ const guide = [
   },
   {
     title: "Seek together",
-    text: "Seekers have three minutes to find everyone. Move within 2.5 meters and tap Tag or press E. Walls block tags. Seekers share the win; the hiding team wins if anyone survives. Solo difficulty can make tagging easier.",
+    text: "Seekers have three minutes to find everyone. Move within 2.5 meters and tap Tag or press E. Walls block tags. Seekers share the win; the hiding team wins if anyone survives. The top-left HUD tracks who's still hiding and who's been found by name, so everyone can follow the round at a glance.",
+    video: "seek",
+  },
+  {
+    title: "Caught? You're a ghost",
+    text: touch
+      ? "Once tagged you become a ghost: fly freely through walls and trees with the joystick, and no one can catch you again. Drag to look around, or pick a hider from the camera row to watch them instead."
+      : "Once tagged you become a ghost: fly freely through walls and trees with WASD, Shift to boost, Space up, C down. Drag or mouse-look to orbit, or pick a hider from the camera row — press Tab (Shift+Tab to go back) to cycle through them without reaching for the mouse.",
+    video: "seek",
+  },
+  {
+    title: "Watch the hunt unfold",
+    text: "Ghosts get extra intel hiders in the round don't: a seeker radar in the bottom-left shows exactly where every seeker is on the map, and the seeker's name is marked and highlighted in the camera-follow row so you always know who's hunting.",
+    video: "world",
+  },
+  {
+    title: "Sharpen your skills",
+    text: "Play Solo to practice against bots at five difficulty levels — Low, Normal, Medium, High, and Very High — each tuning bot speed, sprinting, and how much direction and distance hint you get while seeking.",
     video: "seek",
   },
   {
