@@ -5,7 +5,7 @@ import { TutorialCinema } from "./TutorialCinema.jsx";
 import { createWorld } from "./world-view.js";
 import { icon } from "./icons.js";
 import { audio } from "./audio.js";
-import { MAPS, sight } from "@hidewild/game/world";
+import { MAPS, SIZE, sight } from "@hidewild/game/world";
 import { TAG_RANGE } from "@hidewild/game/tag";
 import {
   DIFFICULTIES,
@@ -1185,6 +1185,9 @@ export default function App() {
           <div className="tag-feedback" role="status">
             {feedback || (inReach ? "Hider in reach — tag now" : "")}
           </div>
+          {snap?.phase === "seek" && me?.role !== "seeker" && (
+            <Minimap players={snap.players} me={me} />
+          )}
         </div>
       )}
       {session && touch && portrait && !rotateDismissed && (
@@ -1323,6 +1326,36 @@ function Joystick({ onMove, resetKey }) {
     >
       <span style={{ transform: `translate(${pos.x}px,${pos.y}px)` }} />
       <small>MOVE</small>
+    </div>
+  );
+}
+function Minimap({ players, me }) {
+  const project = (x, z) => ({
+    x: ((x + SIZE) / (SIZE * 2)) * 100,
+    y: ((z + SIZE) / (SIZE * 2)) * 100,
+  });
+  const seekers = players.filter((p) => p.role === "seeker");
+  const mine = me && project(me.x, me.z);
+  return (
+    <div className="minimap" role="img" aria-label="Seeker radar">
+      <small>SEEKER RADAR</small>
+      <svg viewBox="0 0 100 100">
+        {mine && (
+          <circle className="minimap-dot minimap-me" cx={mine.x} cy={mine.y} r="3" />
+        )}
+        {seekers.map((s) => {
+          const p = project(s.x, s.z);
+          return (
+            <circle
+              key={s.id}
+              className="minimap-dot minimap-seeker"
+              cx={p.x}
+              cy={p.y}
+              r="4"
+            />
+          );
+        })}
+      </svg>
     </div>
   );
 }
