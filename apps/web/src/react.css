@@ -184,6 +184,10 @@ h1 em {
   font-size: 13px;
   background: #1a2f26cc;
 }
+.view-tabs button[aria-pressed="true"] {
+  background: #ccdca9;
+  color: #24362d;
+}
 .join-card {
   max-width: 440px;
   background: #223b31ed;
