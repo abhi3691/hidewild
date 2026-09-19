@@ -13,6 +13,7 @@ export class GameController {
     "input",
     "tag",
     "start",
+    "ready",
     "chat",
     "chat-audio",
     "rooms",

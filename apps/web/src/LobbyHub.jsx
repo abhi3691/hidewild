@@ -84,7 +84,7 @@ export function LobbyHub({ join, busy, profile }) {
       <button className="primary" disabled={busy} onClick={() => join("quick")}>
         Quick join a room
       </button>
-      <small>Finds an open room on your map, or starts a fresh one.</small>
+      <small>Matches your map and seeker count, or starts a fresh room.</small>
       {error && <p role="status">{error}</p>}
       <details>
         <summary>
@@ -102,7 +102,7 @@ export function LobbyHub({ join, busy, profile }) {
             >
               <strong>{MAPS[r.map]?.name}</strong>
               <small>
-                {r.players}/{r.capacity} players · {r.code}
+                {r.players}/{r.capacity} players · {r.code} · {r.seekers || 1} seekers
               </small>
               <span>Join →</span>
             </button>

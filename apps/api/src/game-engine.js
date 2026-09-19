@@ -14,6 +14,7 @@ export function createGameEngine(options = {}) {
   const limits = new WeakMap();
   const snapshot = (r) => ({
     chat: r.chat,
+    seekers: r.seekers,
     map: r.map,
     public: r.public,
     autoStart: r.public
@@ -47,7 +48,18 @@ export function createGameEngine(options = {}) {
     r.until = Date.now() + 25000;
     r.message = "Find your hiding place. The seeker is waiting.";
     let i = 0;
-    const seek = [...r.players.keys()][randomInt(r.players.size)];
+    const shuffled = [...r.players.keys()];
+    for (let j = shuffled.length - 1; j > 0; j--) {
+      const k = randomInt(j + 1);
+      [shuffled[j], shuffled[k]] = [shuffled[k], shuffled[j]];
+    }
+    // Keep at least half the room on the hiding team.
+    const seek = new Set(
+      shuffled.slice(
+        0,
+        Math.min(r.seekers || 1, Math.floor(r.players.size / 2)),
+      ),
+    );
     r.round++;
     for (const p of r.players.values()) {
       Object.assign(p, {
@@ -61,7 +73,9 @@ export function createGameEngine(options = {}) {
         stamina: 100,
         caught: false,
         caughtBy: null,
-        role: p.id === seek ? "seeker" : "hider",
+        role: seek.has(p.id) ? "seeker" : "hider",
+        ready: false,
+        result: null,
       });
     }
   }
@@ -134,6 +148,7 @@ export function createGameEngine(options = {}) {
                   .map((r) => ({
                     code: r.code,
                     map: r.map,
+                    seekers: r.seekers,
                     players: [...r.players.values()].filter((p) => !p.bot)
                       .length,
                     capacity: 10,
@@ -164,6 +179,12 @@ export function createGameEngine(options = {}) {
             const available = [...rooms.values()].filter(
               (r) =>
                 r.public &&
+                r.seekers ===
+                  (Number(b.seekers) === 2
+                    ? 2
+                    : Number(b.seekers) === 3
+                      ? 3
+                      : 1) &&
                 (!b.map || r.map === b.map) &&
                 ["lobby", "ended"].includes(r.phase) &&
                 [...r.players.values()].filter((p) => !p.bot).length < 10,
@@ -185,6 +206,7 @@ export function createGameEngine(options = {}) {
             code = randomUUID().slice(0, 6).toUpperCase();
             r = {
               code,
+              seekers: [1, 2, 3].includes(b.seekers) ? b.seekers : 1,
               map: Object.hasOwn(MAPS, b.map) ? b.map : "forest",
               public: !b.practice && (b.public === true || b.quick === true),
               startAt: Date.now() + 20000,
@@ -223,14 +245,12 @@ export function createGameEngine(options = {}) {
               (p) => !p.bot && p.profileToken === b.profileToken,
             )
           ) {
-            res
-              .writeHead(409)
-              .end(
-                JSON.stringify({
-                  error:
-                    "You already have a player in this room. Use the existing tab.",
-                }),
-              );
+            res.writeHead(409).end(
+              JSON.stringify({
+                error:
+                  "You already have a player in this room. Use the existing tab.",
+              }),
+            );
             return;
           }
           const result = join(
@@ -353,6 +373,19 @@ export function createGameEngine(options = {}) {
               profile: p.profile,
             }),
           );
+          return;
+        }
+        if (url.pathname === "/api/ready") {
+          if (!["lobby", "ended"].includes(r.phase)) {
+            res.writeHead(409).end(
+              JSON.stringify({
+                error: "Ready checks happen between rounds.",
+              }),
+            );
+            return;
+          }
+          p.ready = b.ready === true;
+          res.end("{}");
           return;
         }
         if (url.pathname === "/api/tag") {
@@ -499,12 +532,13 @@ export function createGameEngine(options = {}) {
             (q) => q.caughtBy === p.id,
           ).length;
           p.profile = profiles.award(p.profileToken, won, tags);
+          p.result = { won, tags, xp: 25 + (won ? 100 : 0) + tags * 10 };
         }
         r.message = [...r.players.values()].some(
           (p) => p.role === "hider" && !p.caught,
         )
           ? "Hiders win — the forest kept its secrets."
-          : "Seeker wins — everyone was found.";
+          : `${[...r.players.values()].filter((p) => p.role === "seeker").length > 1 ? "Seekers" : "Seeker"} win${[...r.players.values()].filter((p) => p.role === "seeker").length > 1 ? "" : "s"} — everyone was found.`;
       }
       const data = `data: ${JSON.stringify(snapshot(r))}\n\n`;
       for (const p of r.players.values()) p.stream?.write(data);

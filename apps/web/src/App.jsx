@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { TutorialCinema } from "./TutorialCinema.jsx";
 import { createWorld } from "./world-view.js";
 import { icon } from "./icons.js";
 import { audio } from "./audio.js";
@@ -111,29 +112,36 @@ function Icon({ name }) {
 }
 const guide = [
   {
-    title: "Welcome to Blackwood",
-    text: "Explore cabins, hide behind trees, and outwit the seeker. Play with friends or learn with four practice bots.",
+    title: "Welcome to Hidewild",
+    text: "Same hide-and-seek rules, five worlds to explore: Blackwood Forest, Frostpine, Oldtown City, Sunfield Village, and Dune Outpost.",
+    video: "world",
   },
   {
     title: "Find your feet",
     text: touch
-      ? "Move with the left joystick. Drag the open scene to look. Use Sprint, Jump, Crouch, and Tag on the right."
-      : "WASD to move, mouse or drag to look, Shift to sprint, Space to jump, C to crouch, and E to tag.",
+      ? "Move with the left joystick and drag the scene to look. Sprint, Jump, Crouch, and Tag are on the right. Landscape gives you more room."
+      : "WASD to move, mouse or drag to look, Shift to sprint, Space to jump, C to crouch, and E to tag. Escape releases the mouse.",
     video: "movement",
   },
   {
     title: "25 seconds to hide",
-    text: "The seeker’s eyes are covered while everyone hides. The timer counts down from 25 to 0. Then the hunt begins.",
+    text: "One to three seekers are picked randomly, with at least half the room remaining hiders. All seekers are blindfolded for the 25-to-0 countdown. Hiders can use doors, rocks, and trees for cover.",
     video: "hide",
   },
   {
-    title: "Three minutes to seek",
-    text: "Get within 2.5 meters of a hider and tap Tag or press E. Walls block tags. Find everyone to win; hiders win if anyone survives.",
+    title: "Seek together",
+    text: "Seekers have three minutes to find everyone. Move within 2.5 meters and tap Tag or press E. Walls block tags. Seekers share the win; the hiding team wins if anyone survives. Solo difficulty can make tagging easier.",
     video: "seek",
   },
   {
-    title: "Invite your friends",
-    text: "Create a room and share its code or link. Keep the host’s game open. Free hosting can take a minute to wake; rooms reset if the server restarts.",
+    title: "Find your next squad",
+    text: "Choose Classic or Squad Hunt and a map. Create a private room and share its code, or use Public Rooms and Quick Join. Public rooms start after 20 seconds and fill to six players with bots. Mark ready between rounds to let the host know.",
+    video: "squad",
+  },
+  {
+    title: "Talk, watch, and progress",
+    text: "Open Chat to type or record a voice message of up to 20 seconds. Preview before sending; everyone in the room can play it. Caught players can spectate. Earn 25 XP per completed round, 100 for a win, and 10 per tag. Every 200 XP adds a level; check the leaderboard for your badge.",
+    video: "world",
   },
 ];
 export default function App() {
@@ -146,6 +154,7 @@ export default function App() {
     jumpUntil = useRef(0),
     tagBusy = useRef(false),
     look = useRef(null);
+  const [seekers, setSeekers] = useState(1);
   const [selectedMap, setSelectedMap] = useState("forest"),
     [publicRoom, setPublicRoom] = useState(false);
   const [profile, setProfile] = useState(null);
@@ -175,7 +184,7 @@ export default function App() {
     [view, setView] = useState("play"),
     [tour, setTour] = useState(() => {
       try {
-        return localStorage.getItem("hidewild.tour.v2") ? null : 0;
+        return localStorage.getItem("hidewild.tour.v3") ? null : 0;
       } catch {
         return 0;
       }
@@ -220,7 +229,7 @@ export default function App() {
   }
   function finishTour() {
     try {
-      localStorage.setItem("hidewild.tour.v2", "seen");
+      localStorage.setItem("hidewild.tour.v3", "seen");
     } catch {}
     setTour(null);
   }
@@ -473,6 +482,7 @@ export default function App() {
         quick: mode === "quick",
         public: mode === "create" && publicRoom,
         map: selectedMap,
+        seekers,
         profileToken: (() => {
           try {
             return localStorage.getItem("hidewild.profileToken");
@@ -620,9 +630,7 @@ export default function App() {
               className="icon-button"
               onClick={toggleFullscreen}
               aria-pressed={fullscreen}
-              aria-label={
-                fullscreen ? "Exit full screen" : "Enter full screen"
-              }
+              aria-label={fullscreen ? "Exit full screen" : "Enter full screen"}
             >
               <Icon name={fullscreen ? "collapse" : "expand"} />
             </button>
@@ -682,10 +690,7 @@ export default function App() {
               Public rooms
             </button>
           </nav>
-          <section
-            className="join-card"
-            hidden={view !== "play"}
-          >
+          <section className="join-card" hidden={view !== "play"}>
             <label>
               Your callsign
               <input
@@ -752,6 +757,22 @@ export default function App() {
                   ))}
                 </select>
                 <small>{MAPS[selectedMap].detail}</small>
+              </label>
+              <label className="difficulty">
+                Seekers per round
+                <select
+                  value={seekers}
+                  onChange={(e) => setSeekers(Number(e.target.value))}
+                  disabled={busy}
+                >
+                  <option value={1}>Classic · 1 seeker</option>
+                  <option value={2}>Squad Hunt · up to 2 seekers</option>
+                  <option value={3}>Squad Hunt · up to 3 seekers</option>
+                </select>
+                <small>
+                  Chosen randomly each round. At least half the players remain
+                  hiders.
+                </small>
               </label>
               <label className="room-visibility">
                 <input
@@ -879,6 +900,32 @@ export default function App() {
                       ? "Play again"
                       : "Start round"}
                 </button>
+              )}
+              <button
+                aria-pressed={!!me?.ready}
+                onClick={async () => {
+                  try {
+                    await request("ready", {
+                      token: session.token,
+                      ready: !me?.ready,
+                    });
+                  } catch (e) {
+                    setFeedback(e.message);
+                  }
+                }}
+              >
+                {me?.ready ? "Ready ✓" : "Mark ready"}
+              </button>
+              <p>
+                {snap.players.filter((p) => !p.bot && p.ready).length}/
+                {snap.players.filter((p) => !p.bot).length} players ready · Up
+                to {snap.seekers || 1} seekers
+              </p>
+              {me?.result && snap.phase === "ended" && (
+                <p className="profile-badge">
+                  {me.result.won ? "Your team won" : "Round complete"} · +
+                  {me.result.xp} XP · {me.result.tags} tags
+                </p>
               )}
               <button onClick={() => setInvite(true)}>Invite friends</button>
               <details>
@@ -1081,10 +1128,7 @@ export default function App() {
           <Icon name="rotate" />
           <h2>Turn your device sideways</h2>
           <p>Hidewild plays best in landscape — wider view, easier controls.</p>
-          <button
-            className="primary"
-            onClick={() => setRotateDismissed(true)}
-          >
+          <button className="primary" onClick={() => setRotateDismissed(true)}>
             Continue in portrait
           </button>
         </div>
@@ -1094,17 +1138,7 @@ export default function App() {
           <span className="eyebrow">
             FIELD GUIDE · {tour + 1} / {guide.length}
           </span>
-          {guide[tour].video && (
-            <video
-              key={guide[tour].video}
-              className="tour-video"
-              src={`/tour/${guide[tour].video}.webm`}
-              autoPlay
-              loop
-              muted
-              playsInline
-            />
-          )}
+          <TutorialCinema chapter={guide[tour].video || "world"} />
           <p>{guide[tour].text}</p>
           <div className="modal-actions">
             <button onClick={finishTour}>Skip tour</button>

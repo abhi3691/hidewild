@@ -99,7 +99,10 @@ export function botInput(room, player, now, random = Math.random) {
         }
       }
     } else {
-      const seeker = players.find((p) => p.role === "seeker");
+      const threats = players.filter((p) => p.role === "seeker");
+      const seeker = threats.sort(
+        (a, b) => distance(player, a) - distance(player, b),
+      )[0];
       const danger =
         seeker && distance(player, seeker) < awareness && sight(player, seeker);
       // Stay in a chosen hiding spot until discovered, or until a route times out.
@@ -111,7 +114,7 @@ export function botInput(room, player, now, random = Math.random) {
         const candidates = cover.map((p) => ({
           point: p,
           score:
-            (seeker && !sight(seeker, p) ? 35 : 0) +
+            (threats.every((s) => !sight(s, p)) ? 35 : 0) +
             (seeker ? Math.min(distance(p, seeker), 45) : 0) -
             distance(player, p) * 0.65 +
             random() * 12,
