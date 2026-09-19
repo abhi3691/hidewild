@@ -14,6 +14,28 @@ import { LobbyHub, Rankings } from "./LobbyHub.jsx";
 import { RoomChat } from "./RoomChat.jsx";
 const API = (import.meta.env.VITE_GAME_SERVER_URL || "").replace(/\/$/, "");
 const touch = matchMedia("(pointer: coarse)").matches;
+const fullscreenSupported =
+  typeof document !== "undefined" &&
+  !!(
+    document.documentElement.requestFullscreen ||
+    document.documentElement.webkitRequestFullscreen
+  );
+function isFullscreen() {
+  return !!(document.fullscreenElement || document.webkitFullscreenElement);
+}
+function requestFullscreen() {
+  const el = document.documentElement,
+    req = el.requestFullscreen || el.webkitRequestFullscreen;
+  try {
+    req?.call(el)?.catch?.(() => {});
+  } catch {}
+}
+function exitFullscreen() {
+  const exit = document.exitFullscreen || document.webkitExitFullscreen;
+  try {
+    exit?.call(document)?.catch?.(() => {});
+  } catch {}
+}
 const store = {
   get(k) {
     try {
@@ -129,6 +151,7 @@ export default function App() {
     [crouch, setCrouch] = useState(false),
     [sprint, setSprint] = useState(false),
     [followId, setFollowId] = useState(null),
+    [fullscreen, setFullscreen] = useState(isFullscreen),
     [tour, setTour] = useState(() => {
       try {
         return localStorage.getItem("hidewild.tour.v2") ? null : 0;
@@ -275,6 +298,24 @@ export default function App() {
     return () => document.body.classList.remove("playing");
   }, [session]);
   useEffect(() => {
+    const onChange = () => setFullscreen(isFullscreen());
+    document.addEventListener("fullscreenchange", onChange);
+    document.addEventListener("webkitfullscreenchange", onChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onChange);
+      document.removeEventListener("webkitfullscreenchange", onChange);
+    };
+  }, []);
+  useEffect(() => {
+    if (!session) return;
+    const warn = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [session]);
+  useEffect(() => {
     document.body.classList.toggle("ghost-mode", spectating);
     return () => document.body.classList.remove("ghost-mode");
   }, [spectating]);
@@ -341,6 +382,15 @@ export default function App() {
         if (!e.repeat && !meNow?.caught) tag();
         return;
       }
+      if (e.code === "Backspace") {
+        e.preventDefault();
+        return;
+      }
+      if (e.code === "Escape") {
+        e.preventDefault();
+        if (!e.repeat) setMenu(true);
+        return;
+      }
       if (
         [
           "KeyW",
@@ -378,6 +428,7 @@ export default function App() {
       setError("Enter the six-character room code from your host.");
       return;
     }
+    requestFullscreen();
     setBusy(true);
     setError("");
     try {
@@ -500,6 +551,10 @@ export default function App() {
     setCrouch(on);
     inputs.current.crouch = on;
   };
+  const toggleFullscreen = () => {
+    if (isFullscreen()) exitFullscreen();
+    else requestFullscreen();
+  };
   return (
     <>
       <canvas
@@ -527,6 +582,18 @@ export default function App() {
           <Icon name="forest" /> HIDEWILD
         </a>
         <div className="header-actions">
+          {fullscreenSupported && (
+            <button
+              className="icon-button"
+              onClick={toggleFullscreen}
+              aria-pressed={fullscreen}
+              aria-label={
+                fullscreen ? "Exit full screen" : "Enter full screen"
+              }
+            >
+              <Icon name={fullscreen ? "collapse" : "expand"} />
+            </button>
+          )}
           <button
             className="icon-button"
             onClick={() => {
@@ -565,7 +632,6 @@ export default function App() {
             Leave the ordinary behind.
           </p>
           <section className="join-card">
-            <CountdownLanguage />
             <label>
               Your callsign
               <input
@@ -575,44 +641,6 @@ export default function App() {
                 autoComplete="nickname"
                 placeholder="Explorer"
               />
-            </label>
-            <label className="difficulty">
-              Map
-              <select
-                value={selectedMap}
-                disabled={busy}
-                onChange={(e) => setSelectedMap(e.target.value)}
-              >
-                {Object.entries(MAPS).map(([id, m]) => (
-                  <option key={id} value={id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-              <small>{MAPS[selectedMap].detail}</small>
-            </label>
-            <label className="room-visibility">
-              <input
-                type="checkbox"
-                checked={publicRoom}
-                onChange={(e) => setPublicRoom(e.target.checked)}
-              />{" "}
-              Make my new room public
-            </label>
-            <label className="difficulty">
-              Solo difficulty
-              <select
-                value={difficulty}
-                onChange={(e) => setDifficulty(e.target.value)}
-                disabled={busy}
-              >
-                {Object.entries(DIFFICULTIES).map(([key, value]) => (
-                  <option key={key} value={key}>
-                    {value.label}
-                  </option>
-                ))}
-              </select>
-              <small>{DIFFICULTIES[difficulty].detail}</small>
             </label>
             <div className="join-actions">
               <button
@@ -654,6 +682,48 @@ export default function App() {
               </label>
               <button disabled={busy}>Join</button>
             </form>
+            <details className="options">
+              <summary>Game options</summary>
+              <label className="difficulty">
+                Map
+                <select
+                  value={selectedMap}
+                  disabled={busy}
+                  onChange={(e) => setSelectedMap(e.target.value)}
+                >
+                  {Object.entries(MAPS).map(([id, m]) => (
+                    <option key={id} value={id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+                <small>{MAPS[selectedMap].detail}</small>
+              </label>
+              <label className="room-visibility">
+                <input
+                  type="checkbox"
+                  checked={publicRoom}
+                  onChange={(e) => setPublicRoom(e.target.checked)}
+                />{" "}
+                Make my new room public
+              </label>
+              <label className="difficulty">
+                Solo difficulty
+                <select
+                  value={difficulty}
+                  onChange={(e) => setDifficulty(e.target.value)}
+                  disabled={busy}
+                >
+                  {Object.entries(DIFFICULTIES).map(([key, value]) => (
+                    <option key={key} value={key}>
+                      {value.label}
+                    </option>
+                  ))}
+                </select>
+                <small>{DIFFICULTIES[difficulty].detail}</small>
+              </label>
+              <CountdownLanguage />
+            </details>
             {busy && (
               <p role="status">
                 Connecting… Free servers may take a minute to wake.

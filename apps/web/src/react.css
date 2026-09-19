@@ -209,6 +209,14 @@ h1 em {
   line-height: 1.6;
   margin-bottom: 0;
 }
+.options {
+  margin-top: 16px;
+  border-top: 1px solid #ffffff1f;
+}
+.options summary {
+  font-size: 13px;
+  color: #dce5b2;
+}
 .error {
   color: #ffd5ac;
 }
@@ -553,16 +561,43 @@ h1 em {
     width: 20px;
   }
   .landing {
-    padding: 38px 22px 32px;
+    padding: 22px 18px 24px;
   }
   h1 {
-    font-size: 58px;
+    font-size: 42px;
+    margin: 10px 0;
+  }
+  .eyebrow {
+    font-size: 9px;
   }
   .join-card {
-    padding: 18px;
+    padding: 16px;
+    margin: 16px 0 8px;
+  }
+  .join-actions {
+    margin-top: 14px;
+  }
+  .join-card form {
+    margin-top: 14px;
   }
   .landing > p {
-    font-size: 14px;
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 6px 0 0;
+  }
+  .lobby-hub {
+    margin-top: 16px;
+    padding: 16px;
+  }
+  .lobby-hub h2 {
+    font-size: 18px;
+    margin: 0 0 6px;
+  }
+  .text-button {
+    margin-top: 4px;
+  }
+  .landing-meta {
+    margin-top: 10px;
   }
   .top-hud {
     top: 90px;

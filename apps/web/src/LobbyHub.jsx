@@ -81,32 +81,34 @@ export function LobbyHub({ join, busy, profile }) {
         </p>
       )}
       <h2>Public rooms</h2>
-      <p>
-        Quick join finds an open room on your selected map. Public rounds start
-        after 20 seconds; bots fill up to six players.
-      </p>
       <button className="primary" disabled={busy} onClick={() => join("quick")}>
         Quick join a room
       </button>
+      <small>Finds an open room on your map, or starts a fresh one.</small>
       {error && <p role="status">{error}</p>}
-      {!rooms.length && !error && (
-        <p>No open rooms yet. Quick join creates one.</p>
-      )}
-      <div className="public-rooms">
-        {rooms.map((r) => (
-          <button
-            key={r.code}
-            disabled={busy}
-            onClick={() => join("public", r.code)}
-          >
-            <strong>{MAPS[r.map]?.name}</strong>
-            <small>
-              {r.players}/{r.capacity} players · {r.code}
-            </small>
-            <span>Join →</span>
-          </button>
-        ))}
-      </div>
+      <details>
+        <summary>
+          Browse open rooms{rooms.length ? ` (${rooms.length})` : ""}
+        </summary>
+        {!rooms.length && !error && (
+          <p>No open rooms yet. Quick join creates one.</p>
+        )}
+        <div className="public-rooms">
+          {rooms.map((r) => (
+            <button
+              key={r.code}
+              disabled={busy}
+              onClick={() => join("public", r.code)}
+            >
+              <strong>{MAPS[r.map]?.name}</strong>
+              <small>
+                {r.players}/{r.capacity} players · {r.code}
+              </small>
+              <span>Join →</span>
+            </button>
+          ))}
+        </div>
+      </details>
       <details>
         <summary>Leaderboard</summary>
         <Rankings entries={entries} />
