@@ -535,6 +535,7 @@ export default function App() {
             Leave the ordinary behind.
           </p>
           <section className="join-card">
+            <CountdownLanguage />
             <label>
               Your callsign
               <input
@@ -707,8 +708,15 @@ export default function App() {
             </div>
           )}
           {spectating && (
-            <div className="ghost-follow" role="group" aria-label="Spectate camera">
-              <button aria-pressed={!followId} onClick={() => setFollowId(null)}>
+            <div
+              className="ghost-follow"
+              role="group"
+              aria-label="Spectate camera"
+            >
+              <button
+                aria-pressed={!followId}
+                onClick={() => setFollowId(null)}
+              >
                 <Icon name="ghost" /> Free fly
               </button>
               {snap.players
@@ -926,6 +934,7 @@ export default function App() {
       )}
       {menu && (
         <Modal title="Game menu" onClose={() => setMenu(false)}>
+          <CountdownLanguage />
           <p>
             Leaving the page saves your place for 60 seconds. Active rounds keep
             running.
@@ -1058,5 +1067,40 @@ function Modal({ title, onClose, children }) {
         {children}
       </section>
     </div>
+  );
+}
+
+function CountdownLanguage() {
+  const [language, setLanguage] = useState(audio.getLanguage);
+  const [available, setAvailable] = useState(audio.hasMalayalamVoice);
+  useEffect(() => {
+    const refresh = () => setAvailable(audio.hasMalayalamVoice());
+    window.speechSynthesis?.addEventListener("voiceschanged", refresh);
+    refresh();
+    return () =>
+      window.speechSynthesis?.removeEventListener("voiceschanged", refresh);
+  }, []);
+  return (
+    <label className="difficulty">
+      Countdown voice / എണ്ണൽ ശബ്ദം
+      <select
+        value={language}
+        onChange={(e) => {
+          setLanguage(e.target.value);
+          audio.setLanguage(e.target.value);
+        }}
+      >
+        <option value="en-US">English</option>
+        <option value="ml-IN" lang="ml">
+          മലയാളം (Malayalam)
+        </option>
+      </select>
+      {language === "ml-IN" && !available && (
+        <small role="status">
+          Malayalam voice isn’t installed on this device. Using English until a
+          Malayalam text-to-speech voice is available.
+        </small>
+      )}
+    </label>
   );
 }

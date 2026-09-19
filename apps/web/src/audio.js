@@ -131,14 +131,36 @@ export const audio = {
 // Web Speech exposes no gender field. Prefer known female English voices,
 // then fall back to the device's English voice when those are not installed.
 let countdownVoice = null;
+let countdownLanguage = "en-US";
+try {
+  if (localStorage.getItem("hidewild.voiceLanguage") === "ml-IN")
+    countdownLanguage = "ml-IN";
+} catch {}
+audio.getLanguage = () => countdownLanguage;
+audio.hasMalayalamVoice = () =>
+  typeof window !== "undefined" &&
+  !!window.speechSynthesis
+    ?.getVoices()
+    .some((v) => /^ml(?:[-_]|$)/i.test(v.lang));
+audio.setLanguage = (language) => {
+  audio.stopCounting();
+  countdownLanguage = language === "ml-IN" ? "ml-IN" : "en-US";
+  try {
+    localStorage.setItem("hidewild.voiceLanguage", countdownLanguage);
+  } catch {}
+  if ("speechSynthesis" in window) refreshCountdownVoice();
+};
 function refreshCountdownVoice() {
-  const voices = window.speechSynthesis
-    .getVoices()
-    .filter((v) => /^en(?:-|_)/i.test(v.lang));
+  const available = window.speechSynthesis.getVoices();
+  const malayalam = available.filter((v) => /^ml(?:[-_]|$)/i.test(v.lang));
+  const voices =
+    countdownLanguage === "ml-IN" && malayalam.length
+      ? malayalam
+      : available.filter((v) => /^en(?:[-_]|$)/i.test(v.lang));
   const preferred = [
     /\bsamantha\b/i,
     /\b(zira|aria|jenny|susan|hazel|karen|moira|tessa|sangeeta|veena)\b/i,
-    /\bfemale\b/i,
+    /\b(sobhana|midhun-female|female)\b/i,
   ];
   countdownVoice =
     preferred
@@ -184,6 +206,34 @@ const countWords = [
   "twenty four",
   "twenty five",
 ];
+const malayalamWords = [
+  "പൂജ്യം",
+  "ഒന്ന്",
+  "രണ്ട്",
+  "മൂന്ന്",
+  "നാല്",
+  "അഞ്ച്",
+  "ആറ്",
+  "ഏഴ്",
+  "എട്ട്",
+  "ഒൻപത്",
+  "പത്ത്",
+  "പതിനൊന്ന്",
+  "പന്ത്രണ്ട്",
+  "പതിമൂന്ന്",
+  "പതിനാല്",
+  "പതിനഞ്ച്",
+  "പതിനാറ്",
+  "പതിനേഴ്",
+  "പതിനെട്ട്",
+  "പത്തൊൻപത്",
+  "ഇരുപത്",
+  "ഇരുപത്തിയൊന്ന്",
+  "ഇരുപത്തിരണ്ട്",
+  "ഇരുപത്തിമൂന്ന്",
+  "ഇരുപത്തിനാല്",
+  "ഇരുപത്തിയഞ്ച്",
+];
 let spokenNumber = null;
 let speechGeneration = 0;
 audio.announceCount = function (number) {
@@ -195,7 +245,13 @@ audio.announceCount = function (number) {
   const generation = ++speechGeneration;
   window.speechSynthesis.cancel();
   if (!countdownVoice) refreshCountdownVoice();
-  const speech = new SpeechSynthesisUtterance(countWords[count]);
+  const useMalayalam =
+    countdownLanguage === "ml-IN" &&
+    countdownVoice &&
+    /^ml(?:[-_]|$)/i.test(countdownVoice.lang);
+  const speech = new SpeechSynthesisUtterance(
+    (useMalayalam ? malayalamWords : countWords)[count],
+  );
   if (countdownVoice) speech.voice = countdownVoice;
   speech.lang = countdownVoice?.lang || "en-US";
   speech.rate = 0.95;
