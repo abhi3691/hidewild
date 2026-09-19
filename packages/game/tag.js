@@ -43,6 +43,7 @@ export function attemptTag(room, seeker) {
         : `No hider in reach. Get within ${difficultyFor(room)?.tagRange ?? TAG_RANGE} meters.`,
     };
   target.caught = true;
+  target.caughtBy = seeker.id;
   room.message = target.name + " was found!";
   return {
     ok: true,

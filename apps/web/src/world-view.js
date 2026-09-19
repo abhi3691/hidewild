@@ -1,14 +1,16 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
-  cabins,
-  trees,
-  rocks,
-  fences,
-  blocked,
-  move,
+  MAPS,
+  worldFor,
+  blocked as worldBlocked,
+  move as worldMove,
 } from "@hidewild/game/world";
-export function createWorld(canvas, isTouch, inputsRef) {
+export function createWorld(canvas, isTouch, inputsRef, map = "forest") {
+  const { cabins, trees, rocks, fences } = worldFor(map),
+    theme = MAPS[map] || MAPS.forest;
+  const blocked = (x, z) => worldBlocked(x, z, map),
+    move = (p, dx, dz) => worldMove(p, dx, dz, map);
   let state = null,
     session = null,
     yaw = Math.PI,
@@ -20,8 +22,8 @@ export function createWorld(canvas, isTouch, inputsRef) {
     spectatePos = null,
     followId = null;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#a9bbad");
-  scene.fog = new THREE.FogExp2("#a9bbad", 0.009);
+  scene.background = new THREE.Color(theme.sky);
+  scene.fog = new THREE.FogExp2(theme.sky, 0.009);
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
@@ -77,21 +79,25 @@ export function createWorld(canvas, isTouch, inputsRef) {
     parent.add(m);
     return m;
   }
-  box(0, -0.18, 0, 205, 0.3, 205, "#717c4d");
-  box(0, -0.005, 0, 12, 0.05, 187, "#a39976");
-  box(0, 0.005, 1, 180, 0.05, 7, "#a39976");
+  box(0, -0.18, 0, 205, 0.3, 205, theme.ground);
+  box(0, -0.005, 0, 12, 0.05, 187, theme.road);
+  box(0, 0.005, 1, 180, 0.05, 7, theme.road);
   for (const [x, z, w, d] of cabins) {
-    box(x - w / 2, 1.8, z, 0.5, 3.6, d, "#655b48");
-    box(x + w / 2, 1.8, z, 0.5, 3.6, d, "#655b48");
-    box(x, 1.8, z - d / 2, w, 3.6, 0.5, "#71654f");
-    box(x - w / 3, 1.8, z + d / 2, w / 3, 3.6, 0.5, "#88765a");
-    box(x + w / 3, 1.8, z + d / 2, w / 3, 3.6, 0.5, "#88765a");
-    box(x, 3.2, z + d / 2, w / 3, 0.8, 0.5, "#88765a");
+    box(x - w / 2, 1.8, z, 0.5, 3.6, d, theme.wall);
+    box(x + w / 2, 1.8, z, 0.5, 3.6, d, theme.wall);
+    box(x, 1.8, z - d / 2, w, 3.6, 0.5, theme.wall);
+    box(x - w / 3, 1.8, z + d / 2, w / 3, 3.6, 0.5, theme.wall);
+    box(x + w / 3, 1.8, z + d / 2, w / 3, 3.6, 0.5, theme.wall);
+    box(x, 3.2, z + d / 2, w / 3, 0.8, 0.5, theme.wall);
     box(x, 0.05, z, w, 0.16, d, "#aa9470");
-    const roof = cone(x, 4.3, z, Math.max(w, d) * 0.8, 2.8, "#414e43");
-    roof.geometry.dispose();
-    roof.geometry = new THREE.ConeGeometry(Math.max(w, d) * 0.8, 2.8, 4);
-    roof.rotation.y = Math.PI / 4;
+    if (map === "city" || map === "desert") {
+      box(x, 3.8, z, w + 0.8, 0.4, d + 0.8, theme.roof);
+    } else {
+      const roof = cone(x, 4.3, z, Math.max(w, d) * 0.8, 2.8, theme.roof);
+      roof.geometry.dispose();
+      roof.geometry = new THREE.ConeGeometry(Math.max(w, d) * 0.8, 2.8, 4);
+      roof.rotation.y = Math.PI / 4;
+    }
     box(x + 2, 4.5, z - 1, 0.9, 2, 0.9, "#797b6b");
     for (const off of [-w / 3, w / 3]) {
       box(x + off, 2, z + d / 2 + 0.28, 1.2, 1.1, 0.05, "#b8b98b");
@@ -102,14 +108,14 @@ export function createWorld(canvas, isTouch, inputsRef) {
   }
   for (const t of trees) {
     box(t.x, 1.8 * t.s, t.z, 0.55 * t.s, 3.6 * t.s, 0.55 * t.s, "#62513d");
-    for (let i = 0; i < 3; i++)
+    for (let i = 0; i < (map === "desert" ? 1 : 3); i++)
       cone(
         t.x,
         (3 + i * 1.5) * t.s,
         t.z,
         (2.1 - i * 0.4) * t.s,
         3.8 * t.s,
-        ["#394d38", "#465c40", "#53694b"][i],
+        theme.foliage[i],
       );
   }
   for (const [x, z, w, d] of rocks) {
@@ -126,7 +132,22 @@ export function createWorld(canvas, isTouch, inputsRef) {
     const x = Math.sin(i * 127.1) * 92,
       z = Math.sin(i * 311.7) * 92;
     if (Math.abs(x) < 7 || Math.abs(z) < 5 || blocked(x, z)) continue;
-    cone(x, 0.18, z, 0.12, 0.4, i % 3 ? "#82915a" : "#b8ad71", scene, false);
+    cone(
+      x,
+      0.18,
+      z,
+      0.12,
+      0.4,
+      map === "snow"
+        ? "#ffffff"
+        : map === "desert"
+          ? "#b9a16e"
+          : i % 3
+            ? "#82915a"
+            : "#b8ad71",
+      scene,
+      false,
+    );
   }
   for (const { x } of fences) {
     box(x, 1, -82, 0.2, 2, 0.2, "#6b6650");

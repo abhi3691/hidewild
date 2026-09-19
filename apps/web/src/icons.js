@@ -1,4 +1,8 @@
 const paths = {
+  chat: '<path d="M21 11a9 9 0 0 1-9 9H4l-3 3V11a10 10 0 0 1 20 0Z"/><path d="M6 9h10M6 13h7"/>',
+  send: '<path d="m3 3 19 9-19 9 4-9-4-9Zm4 9h15"/>',
+  mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/>',
+
   forest: '<path d="m12 2-6 8h3l-5 7h6v5h4v-5h6l-5-7h3Z"/>',
   arrow: '<path d="M7 17 17 7M7 7h10v10"/>',
   next: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
@@ -20,8 +24,7 @@ const paths = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   ghost:
     '<path d="M5 21V11a7 7 0 0 1 14 0v10l-2.5-2-2 2-2.5-2-2.5 2-2-2-2.5 2Z"/><circle cx="9.5" cy="10.5" r="1"/><circle cx="14.5" cy="10.5" r="1"/>',
-  volume:
-    '<path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M17 8a5 5 0 0 1 0 8"/>',
+  volume: '<path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M17 8a5 5 0 0 1 0 8"/>',
   chevronUp: '<path d="M5 15 12 8l7 7"/>',
   chevronDown: '<path d="M5 9l7 7 7-7"/>',
 };

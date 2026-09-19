@@ -1,24 +1,28 @@
-import { cabins, rocks, blocked, sight } from "./world.js";
+import { worldFor, blocked, sight } from "./world.js";
 import { botDirection } from "./navigation.js";
 import { difficultyFor } from "./difficulty.js";
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const cover = [
-  ...cabins.flatMap(([x, z, w, d]) => [
-    { x, z },
-    { x: x - w / 2 - 2, z },
-    { x: x + w / 2 + 2, z },
-    { x, z: z - d / 2 - 2 },
-    { x, z: z + d / 2 + 2 },
-  ]),
-  ...rocks.flatMap(([x, z, w, d]) => [
-    { x: x - w * 0.6 - 2, z },
-    { x: x + w * 0.6 + 2, z },
-    { x, z: z - d * 0.6 - 2 },
-    { x, z: z + d * 0.6 + 2 },
-  ]),
-].filter((p) => !blocked(p.x, p.z));
+function coverFor(map) {
+  const { cabins, rocks } = worldFor(map);
+  return [
+    ...cabins.flatMap(([x, z, w, d]) => [
+      { x, z },
+      { x: x - w / 2 - 2, z },
+      { x: x + w / 2 + 2, z },
+      { x, z: z - d / 2 - 2 },
+      { x, z: z + d / 2 + 2 },
+    ]),
+    ...rocks.flatMap(([x, z, w, d]) => [
+      { x: x - w * 0.6 - 2, z },
+      { x: x + w * 0.6 + 2, z },
+      { x, z: z - d * 0.6 - 2 },
+      { x, z: z + d * 0.6 + 2 },
+    ]),
+  ].filter((p) => !blocked(p.x, p.z, map));
+}
 const memories = new WeakMap();
 export function botInput(room, player, now, random = Math.random) {
+  const cover = coverFor(player.map);
   let brain = memories.get(player);
   if (!brain || brain.round !== room.round || brain.role !== player.role) {
     brain = {

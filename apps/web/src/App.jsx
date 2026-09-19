@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createWorld } from "./world-view.js";
 import { icon } from "./icons.js";
 import { audio } from "./audio.js";
-import { sight } from "@hidewild/game/world";
+import { MAPS, sight } from "@hidewild/game/world";
 import { TAG_RANGE } from "@hidewild/game/tag";
 import {
   DIFFICULTIES,
@@ -10,6 +10,8 @@ import {
   seekerHint,
 } from "@hidewild/game/difficulty";
 import "./react.css";
+import { LobbyHub, Rankings } from "./LobbyHub.jsx";
+import { RoomChat } from "./RoomChat.jsx";
 const API = (import.meta.env.VITE_GAME_SERVER_URL || "").replace(/\/$/, "");
 const touch = matchMedia("(pointer: coarse)").matches;
 const store = {
@@ -106,6 +108,9 @@ export default function App() {
     jumpUntil = useRef(0),
     tagBusy = useRef(false),
     look = useRef(null);
+  const [selectedMap, setSelectedMap] = useState("forest"),
+    [publicRoom, setPublicRoom] = useState(false);
+  const [profile, setProfile] = useState(null);
   const [difficulty, setDifficulty] = useState("normal");
   const [showZero, setShowZero] = useState(false);
   const [session, setSession] = useState(null),
@@ -178,7 +183,12 @@ export default function App() {
   useEffect(() => {
     let view;
     try {
-      view = createWorld(canvas.current, touch, inputs);
+      view = createWorld(
+        canvas.current,
+        touch,
+        inputs,
+        snap?.map || selectedMap,
+      );
       world.current = view;
     } catch {
       setError(
@@ -186,7 +196,7 @@ export default function App() {
       );
     }
     return () => view?.dispose();
-  }, []);
+  }, [snap?.map, selectedMap]);
   useEffect(() => {
     const raw = store.get("hidewild.session");
     if (!raw) return;
@@ -362,7 +372,7 @@ export default function App() {
       window.removeEventListener("blur", clear);
     };
   }, []);
-  async function join(mode) {
+  async function join(mode, roomCode) {
     if (busy) return;
     if (mode === "join" && !/^[A-Z0-9]{6}$/.test(code.trim().toUpperCase())) {
       setError("Enter the six-character room code from your host.");
@@ -373,10 +383,29 @@ export default function App() {
     try {
       const s = await request("join", {
         name: name.trim() || "Explorer",
-        code: mode === "join" ? code.trim().toUpperCase() : undefined,
+        code:
+          mode === "public"
+            ? roomCode
+            : mode === "join"
+              ? code.trim().toUpperCase()
+              : undefined,
+        quick: mode === "quick",
+        public: mode === "create" && publicRoom,
+        map: selectedMap,
+        profileToken: (() => {
+          try {
+            return localStorage.getItem("hidewild.profileToken");
+          } catch {
+            return null;
+          }
+        })(),
         practice: mode === "practice",
         difficulty,
       });
+      try {
+        localStorage.setItem("hidewild.profileToken", s.profileToken);
+      } catch {}
+      setProfile(s.profile);
       sessionRef.current = s;
       setSession(s);
     } catch (e) {
@@ -416,6 +445,7 @@ export default function App() {
     resetInput();
     store.remove("hidewild.session");
     sessionRef.current = null;
+    if (me?.profile) setProfile(me.profile);
     setSession(null);
     setSnap(null);
     setMenu(false);
@@ -547,6 +577,29 @@ export default function App() {
               />
             </label>
             <label className="difficulty">
+              Map
+              <select
+                value={selectedMap}
+                disabled={busy}
+                onChange={(e) => setSelectedMap(e.target.value)}
+              >
+                {Object.entries(MAPS).map(([id, m]) => (
+                  <option key={id} value={id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+              <small>{MAPS[selectedMap].detail}</small>
+            </label>
+            <label className="room-visibility">
+              <input
+                type="checkbox"
+                checked={publicRoom}
+                onChange={(e) => setPublicRoom(e.target.checked)}
+              />{" "}
+              Make my new room public
+            </label>
+            <label className="difficulty">
               Solo difficulty
               <select
                 value={difficulty}
@@ -612,6 +665,7 @@ export default function App() {
               </p>
             )}
           </section>
+          <LobbyHub join={join} busy={busy} profile={profile} />
           <button className="text-button" onClick={() => setTour(0)}>
             How to play <Icon name="arrow" />
           </button>
@@ -647,11 +701,23 @@ export default function App() {
               </strong>
             </div>
           </div>
+          <RoomChat
+            session={session}
+            snap={snap}
+            request={request}
+            resetInput={resetInput}
+          />
           <div className="notice" role="status">
             {connection !== "Connected" ? connection : snap?.message}
           </div>
           {snap && ["lobby", "ended"].includes(snap.phase) && (
             <section className="lobby-panel">
+              <p>
+                {MAPS[snap.map]?.name} ·{" "}
+                {snap.public
+                  ? `Public · starts in ${snap.autoStart}s`
+                  : "Private room"}
+              </p>
               <h2>
                 {snap.phase === "ended"
                   ? "Round finished"
@@ -667,7 +733,10 @@ export default function App() {
                 {snap.players.map((p) => (
                   <span key={p.id}>
                     <Icon name={p.bot ? "forest" : "user"} />
-                    {p.name}
+                    {p.name}{" "}
+                    {p.bot
+                      ? "· Bot"
+                      : `· Lv. ${p.profile?.level || 1} ${p.profile?.badge || "Explorer"}`}
                     {p.id === session.id ? " (you)" : ""}
                   </span>
                 ))}
@@ -686,6 +755,10 @@ export default function App() {
                 </button>
               )}
               <button onClick={() => setInvite(true)}>Invite friends</button>
+              <details>
+                <summary>Room leaderboard</summary>
+                <Rankings entries={snap.leaderboard} />
+              </details>
             </section>
           )}
           {hunting && seekerHint(snap, me) && (

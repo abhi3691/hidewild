@@ -676,11 +676,53 @@ h1 em {
     scroll-behavior: auto !important;
   }
 }
-.difficulty {margin-top:12px;}
-.difficulty select {width:100%;min-height:44px;padding:10px;border:1px solid #ffffff35;border-radius:8px;background:#283e32;color:#f5f4e9;font:inherit;font-size:16px;}
-.difficulty small {display:block;line-height:1.4;font-size:12px;opacity:.8;margin:6px 0;}
-.seeker-hint {position:absolute;top:160px;left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);width:max-content;display:flex;align-items:center;gap:8px;background:#21382bea;border:1px solid #d8dfa34d;border-radius:12px;padding:10px 14px;color:#eef2ca;font-size:13px;pointer-events:none;}
-@media(max-height:500px){.seeker-hint{top:106px;max-width:50%;font-size:11px;padding:6px 10px;}}
+.difficulty {
+  margin-top: 12px;
+}
+.difficulty select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px;
+  border: 1px solid #ffffff35;
+  border-radius: 8px;
+  background: #283e32;
+  color: #f5f4e9;
+  font: inherit;
+  font-size: 16px;
+}
+.difficulty small {
+  display: block;
+  line-height: 1.4;
+  font-size: 12px;
+  opacity: 0.8;
+  margin: 6px 0;
+}
+.seeker-hint {
+  position: absolute;
+  top: 160px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  width: max-content;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #21382bea;
+  border: 1px solid #d8dfa34d;
+  border-radius: 12px;
+  padding: 10px 14px;
+  color: #eef2ca;
+  font-size: 13px;
+  pointer-events: none;
+}
+@media (max-height: 500px) {
+  .seeker-hint {
+    top: 106px;
+    max-width: 50%;
+    font-size: 11px;
+    padding: 6px 10px;
+  }
+}
 .ghost-banner {
   top: 214px;
   max-width: min(92%, 460px);
@@ -747,4 +789,169 @@ h1 em {
       transparent 70%,
       #0d223066
     );
+}
+
+.room-chat {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  top: 96px;
+  z-index: 7;
+}
+.chat-toggle,
+.chat-panel header,
+.chat-panel form,
+.voice-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chat-toggle {
+  margin-left: auto;
+}
+.chat-panel {
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100dvh - 160px);
+  overflow: auto;
+  padding: 14px;
+  margin-top: 8px;
+  border: 1px solid #dce5b255;
+  border-radius: 16px;
+  background: #182e25fa;
+  box-shadow: 0 12px 40px #0005;
+}
+.chat-panel header {
+  justify-content: space-between;
+}
+.chat-panel small {
+  display: block;
+  color: #c4d0bc;
+  margin: 8px 0;
+}
+.chat-messages {
+  max-height: min(260px, 32dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.chat-messages p {
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.chat-messages strong {
+  display: block;
+  font-size: 12px;
+  color: #dce5b2;
+}
+.chat-messages span {
+  white-space: pre-wrap;
+  font-size: 14px;
+}
+.chat-panel form input {
+  min-width: 0;
+  margin: 0;
+}
+.chat-panel button {
+  flex-shrink: 0;
+}
+.chat-error {
+  color: #ffd1be;
+  font-size: 13px;
+}
+.voice-controls {
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+@media (max-width: 600px) {
+  .room-chat {
+    top: 110px;
+    right: 12px;
+  }
+  .chat-panel {
+    max-height: calc(100dvh - 180px);
+  }
+}
+.chat-panel audio {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: 40px;
+  margin: 8px 0;
+}
+.voice-controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.lobby-hub {
+  max-width: 480px;
+  margin-top: 24px;
+  padding: 20px;
+  background: #182e25e8;
+  border: 1px solid #dce5b244;
+  border-radius: 16px;
+}
+.lobby-hub h2 {
+  font-size: 22px;
+  margin: 0 0 8px;
+}
+.lobby-hub p,
+.rankings p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.public-rooms {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+}
+.public-rooms button {
+  text-align: left;
+  display: grid;
+  gap: 5px;
+}
+.public-rooms small,
+.lobby-hub > small,
+.rankings small {
+  display: block;
+  font-size: 12px;
+  color: #bdccba;
+}
+.room-visibility {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+.room-visibility input {
+  width: 20px;
+  min-height: 20px;
+  margin: 0;
+}
+.profile-badge {
+  color: #e2cf8d;
+  border: 1px solid #b7a05b;
+  padding: 10px;
+  border-radius: 8px;
+}
+.profile-badge span {
+  float: right;
+}
+.rankings ol {
+  padding-left: 22px;
+}
+.rankings li {
+  padding: 8px 0;
+  border-bottom: 1px solid #ffffff22;
+}
+.rankings li > span {
+  display: inline-block;
+  width: 50%;
+  font-size: 13px;
+}
+summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+.lobby-panel {
+  max-height: 65dvh;
+  overflow-y: auto;
 }

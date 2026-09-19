@@ -9,3 +9,6 @@ dist/
 .elasticbeanstalk/*
 !.elasticbeanstalk/*.cfg.yml
 !.elasticbeanstalk/*.global.yml
+
+# Local player progression (mount a persistent volume in production)
+data/

@@ -1,18 +1,18 @@
 import { blocked, sight, SIZE } from "./world.js";
 const cache = new Map();
-const free = (x, z) => {
-  const key = `${x},${z}`;
-  if (!cache.has(key)) cache.set(key, !blocked(x, z));
+const free = (x, z, map) => {
+  const key = `${map}:${x},${z}`;
+  if (!cache.has(key)) cache.set(key, !blocked(x, z, map));
   return cache.get(key);
 };
-function anchor(p) {
+function anchor(p, map) {
   let best,
     distance = Infinity;
   for (let dx = -2; dx <= 2; dx++)
     for (let dz = -2; dz <= 2; dz++) {
       const q = { x: Math.round(p.x) + dx, z: Math.round(p.z) + dz };
       const d = Math.hypot(q.x - p.x, q.z - p.z);
-      if (d < distance && free(q.x, q.z) && sight(p, q)) {
+      if (d < distance && free(q.x, q.z, map) && sight(p, q, map)) {
         best = q;
         distance = d;
       }
@@ -20,9 +20,10 @@ function anchor(p) {
   return best;
 }
 export function findPath(from, to) {
-  if (!blocked(to.x, to.z) && sight(from, to)) return [to];
-  const start = anchor(from),
-    goal = anchor(to);
+  const map = from.map || to.map || "forest";
+  if (!blocked(to.x, to.z, map) && sight(from, to, map)) return [to];
+  const start = anchor(from, map),
+    goal = anchor(to, map);
   if (!start || !goal) return [];
   const key = (p) => `${p.x},${p.z}`;
   const open = [{ ...start, g: 0, f: 0 }],
@@ -43,7 +44,7 @@ export function findPath(from, to) {
         cursor = key(p);
       }
       path.reverse();
-      if (!blocked(to.x, to.z) && sight(goal, to)) path.push(to);
+      if (!blocked(to.x, to.z, map) && sight(goal, to, map)) path.push(to);
       return path;
     }
     for (const [dx, dz] of [
@@ -56,8 +57,8 @@ export function findPath(from, to) {
       if (
         Math.abs(next.x) >= SIZE ||
         Math.abs(next.z) >= SIZE ||
-        !free(next.x, next.z) ||
-        !sight(current, next)
+        !free(next.x, next.z, map) ||
+        !sight(current, next, map)
       )
         continue;
       const nk = key(next),

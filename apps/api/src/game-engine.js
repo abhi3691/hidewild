@@ -5,10 +5,24 @@ import { stepPlayer } from "@hidewild/game/physics";
 import { attemptTag } from "@hidewild/game/tag";
 import { DIFFICULTIES } from "@hidewild/game/difficulty";
 import { botInput } from "@hidewild/game/bot-ai";
-export function createGameEngine() {
+import { MAPS } from "@hidewild/game/world";
+import { createProfiles } from "./profiles.js";
+export function createGameEngine(options = {}) {
+  const profiles = createProfiles(options.profileStore);
   const rooms = new Map(),
     sessions = new Map();
+  const limits = new WeakMap();
   const snapshot = (r) => ({
+    chat: r.chat,
+    map: r.map,
+    public: r.public,
+    autoStart: r.public
+      ? Math.max(0, Math.ceil((r.startAt - Date.now()) / 1000))
+      : null,
+    leaderboard: [...r.players.values()]
+      .filter((p) => !p.bot)
+      .map((p) => p.profile)
+      .sort((a, b) => b.xp - a.xp),
     code: r.code,
     practice: r.practice,
     difficulty: r.difficulty,
@@ -16,10 +30,18 @@ export function createGameEngine() {
     remaining: Math.max(0, Math.ceil((r.until - Date.now()) / 1000)),
     message: r.message,
     players: [...r.players.values()].map(
-      ({ input, stream, disconnectTimer, ...p }) => p,
+      ({ input, stream, disconnectTimer, profileToken, ...p }) => p,
     ),
   });
   function start(r) {
+    if (r.public) {
+      while (r.players.size < 6)
+        join(
+          r,
+          ["Moss", "Fern", "Ash", "Cedar", "Birch"][r.players.size % 5],
+          true,
+        );
+    }
     if (r.players.size < 2) return;
     r.phase = "hide";
     r.until = Date.now() + 25000;
@@ -38,14 +60,21 @@ export function createGameEngine() {
         jumpHeld: false,
         stamina: 100,
         caught: false,
+        caughtBy: null,
         role: p.id === seek ? "seeker" : "hider",
       });
     }
   }
-  function join(r, name, bot = false) {
+  function join(r, name, bot = false, profileToken) {
     const id = randomUUID(),
       token = randomUUID();
+    const identity = bot
+      ? null
+      : profiles.get(profileToken, name.slice(0, 20) || "Explorer");
     const p = {
+      map: r.map,
+      profileToken: identity?.token,
+      profile: identity?.profile,
       id,
       name: name.slice(0, 20) || "Wanderer",
       x: r.players.size * 2,
@@ -61,8 +90,14 @@ export function createGameEngine() {
       input: {},
     };
     r.players.set(id, p);
-    sessions.set(token, { r, p });
-    return { id, token, code: r.code };
+    if (!bot) sessions.set(token, { r, p });
+    return {
+      id,
+      token,
+      code: r.code,
+      profileToken: identity?.token,
+      profile: identity?.profile,
+    };
   }
   const handle = async (req, res) => {
     try {
@@ -79,11 +114,40 @@ export function createGameEngine() {
         res.end(JSON.stringify({ ok: true }));
         return;
       }
+      if (
+        url.pathname === "/api/rooms" ||
+        url.pathname === "/api/leaderboard"
+      ) {
+        res.setHeader("Content-Type", "application/json");
+        res.setHeader("Cache-Control", "no-store");
+        res.end(
+          JSON.stringify(
+            url.pathname === "/api/leaderboard"
+              ? profiles.leaderboard()
+              : [...rooms.values()]
+                  .filter(
+                    (r) =>
+                      r.public &&
+                      ["lobby", "ended"].includes(r.phase) &&
+                      [...r.players.values()].filter((p) => !p.bot).length < 10,
+                  )
+                  .map((r) => ({
+                    code: r.code,
+                    map: r.map,
+                    players: [...r.players.values()].filter((p) => !p.bot)
+                      .length,
+                    capacity: 10,
+                    phase: r.phase,
+                  })),
+          ),
+        );
+        return;
+      }
       if (req.method === "POST") {
         let raw = "";
         for await (const chunk of req) {
           raw += chunk;
-          if (raw.length > 8192) {
+          if (raw.length > (url.pathname === "/api/chat" ? 360000 : 8192)) {
             res.writeHead(413).end();
             return;
           }
@@ -96,6 +160,18 @@ export function createGameEngine() {
             .replace(/[^A-Z0-9]/g, "")
             .slice(0, 6);
           let r = rooms.get(code);
+          if (b.quick === true && !code) {
+            const available = [...rooms.values()].filter(
+              (r) =>
+                r.public &&
+                (!b.map || r.map === b.map) &&
+                ["lobby", "ended"].includes(r.phase) &&
+                [...r.players.values()].filter((p) => !p.bot).length < 10,
+            );
+            r = available.length
+              ? available[randomInt(available.length)]
+              : null;
+          }
           if (code && !r) {
             res.writeHead(404).end(
               JSON.stringify({
@@ -109,10 +185,15 @@ export function createGameEngine() {
             code = randomUUID().slice(0, 6).toUpperCase();
             r = {
               code,
+              map: Object.hasOwn(MAPS, b.map) ? b.map : "forest",
+              public: !b.practice && (b.public === true || b.quick === true),
+              startAt: Date.now() + 20000,
               practice: !!b.practice,
               difficulty: Object.hasOwn(DIFFICULTIES, b.difficulty)
                 ? b.difficulty
                 : "normal",
+              chat: [],
+              recordings: new Map(),
               players: new Map(),
               phase: "lobby",
               until: 0,
@@ -120,6 +201,10 @@ export function createGameEngine() {
               message: "Waiting for explorers",
             };
             rooms.set(code, r);
+          }
+          if (["lobby", "ended"].includes(r.phase) && r.players.size >= 10) {
+            const bot = [...r.players.values()].find((p) => p.bot);
+            if (bot) r.players.delete(bot.id);
           }
           if (r.players.size >= 10 || !["lobby", "ended"].includes(r.phase)) {
             res.writeHead(409).end(
@@ -132,7 +217,28 @@ export function createGameEngine() {
             );
             return;
           }
-          const result = join(r, String(b.name || "Explorer"));
+          if (
+            b.profileToken &&
+            [...r.players.values()].some(
+              (p) => !p.bot && p.profileToken === b.profileToken,
+            )
+          ) {
+            res
+              .writeHead(409)
+              .end(
+                JSON.stringify({
+                  error:
+                    "You already have a player in this room. Use the existing tab.",
+                }),
+              );
+            return;
+          }
+          const result = join(
+            r,
+            String(b.name || "Explorer"),
+            false,
+            b.profileToken,
+          );
           if (b.practice && !b.code) {
             for (let i = 0; i < 4; i++)
               join(r, ["Moss", "Fern", "Ash", "Cedar"][i], true);
@@ -146,6 +252,82 @@ export function createGameEngine() {
           return;
         }
         const { r, p } = session;
+        if (url.pathname === "/api/chat") {
+          let recording;
+          if (b.audio) {
+            const mime = b.audio.mime;
+            const encoded = b.audio.data;
+            if (
+              !["audio/webm", "audio/ogg", "audio/mp4"].includes(mime) ||
+              typeof encoded !== "string" ||
+              encoded.length > 350000 ||
+              !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded) ||
+              !Number.isFinite(b.audio.duration) ||
+              b.audio.duration <= 0 ||
+              b.audio.duration > 21
+            ) {
+              res.writeHead(400).end(
+                JSON.stringify({
+                  error: "Invalid recording. Record up to 20 seconds.",
+                }),
+              );
+              return;
+            }
+            const bytes = Buffer.from(encoded, "base64");
+            const valid =
+              mime === "audio/webm"
+                ? bytes
+                    .subarray(0, 4)
+                    .equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
+                : mime === "audio/ogg"
+                  ? bytes.subarray(0, 4).toString() === "OggS"
+                  : bytes.subarray(4, 8).toString() === "ftyp";
+            if (!valid || bytes.length > 262144) {
+              res
+                .writeHead(400)
+                .end(
+                  JSON.stringify({ error: "Invalid or oversized audio file." }),
+                );
+              return;
+            }
+            recording = { bytes, mime, duration: b.audio.duration };
+          } else if (
+            typeof b.text !== "string" ||
+            !b.text.trim() ||
+            b.text.length > 300
+          ) {
+            res.writeHead(400).end(
+              JSON.stringify({
+                error: "Write a message of 1–300 characters.",
+              }),
+            );
+            return;
+          }
+          const now = Date.now();
+          if (now - (limits.get(p) || 0) < 800) {
+            res.writeHead(429).end(
+              JSON.stringify({
+                error: "Wait a moment before sending again.",
+              }),
+            );
+            return;
+          }
+          limits.set(p, now);
+          const id = randomUUID();
+          if (recording) r.recordings.set(id, recording);
+          r.chat.push({
+            id,
+            playerId: p.id,
+            name: p.name,
+            ...(recording
+              ? { audio: true, duration: recording.duration }
+              : { text: b.text.trim() }),
+            time: now,
+          });
+          if (r.chat.length > 50) r.recordings.delete(r.chat.shift().id);
+          res.end("{}");
+          return;
+        }
         if (url.pathname === "/api/leave") {
           clearTimeout(p.disconnectTimer);
           const stream = p.stream;
@@ -162,7 +344,15 @@ export function createGameEngine() {
           return;
         }
         if (url.pathname === "/api/resume") {
-          res.end(JSON.stringify({ id: p.id, token: b.token, code: r.code }));
+          res.end(
+            JSON.stringify({
+              id: p.id,
+              token: b.token,
+              code: r.code,
+              profileToken: p.profileToken,
+              profile: p.profile,
+            }),
+          );
           return;
         }
         if (url.pathname === "/api/tag") {
@@ -188,6 +378,26 @@ export function createGameEngine() {
         )
           start(r);
         res.end("{}");
+        return;
+      }
+      if (url.pathname === "/api/chat-audio") {
+        const session = sessions.get(url.searchParams.get("token"));
+        if (!session) {
+          res.writeHead(401).end();
+          return;
+        }
+        const recording = session.r.recordings.get(url.searchParams.get("id"));
+        if (!recording) {
+          res.writeHead(404).end();
+          return;
+        }
+        res.writeHead(200, {
+          "Content-Type": recording.mime,
+          "Content-Length": recording.bytes.length,
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+        });
+        res.end(recording.bytes);
         return;
       }
       if (url.pathname === "/api/events") {
@@ -246,6 +456,13 @@ export function createGameEngine() {
   const timer = setInterval(() => {
     for (const r of rooms.values()) {
       const now = Date.now();
+      if (
+        r.public &&
+        ["lobby", "ended"].includes(r.phase) &&
+        now >= r.startAt &&
+        [...r.players.values()].some((p) => !p.bot)
+      )
+        start(r);
       if (r.phase === "hide" && now >= r.until) {
         r.phase = "seek";
         r.until = now + 180000;
@@ -271,6 +488,18 @@ export function createGameEngine() {
           ![...r.players.values()].some((p) => p.role === "hider" && !p.caught))
       ) {
         r.phase = "ended";
+        r.startAt = now + 20000;
+        const hidersWin = [...r.players.values()].some(
+          (p) => p.role === "hider" && !p.caught,
+        );
+        for (const p of r.players.values()) {
+          if (p.bot) continue;
+          const won = p.role === "seeker" ? !hidersWin : hidersWin;
+          const tags = [...r.players.values()].filter(
+            (q) => q.caughtBy === p.id,
+          ).length;
+          p.profile = profiles.award(p.profileToken, won, tags);
+        }
         r.message = [...r.players.values()].some(
           (p) => p.role === "hider" && !p.caught,
         )
