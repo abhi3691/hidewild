@@ -6,6 +6,7 @@
     "./world": "./world.js",
     "./tag": "./tag.js",
     "./physics": "./physics.js",
-    "./difficulty": "./difficulty.js"
+    "./difficulty": "./difficulty.js",
+    "./navigation": "./navigation.js"
   }
 }

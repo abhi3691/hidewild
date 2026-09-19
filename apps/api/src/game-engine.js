@@ -5,22 +5,7 @@ import { stepPlayer } from "@hidewild/game/physics";
 import { attemptTag } from "@hidewild/game/tag";
 import { blocked } from "@hidewild/game/world";
 import { DIFFICULTIES, difficultyFor } from "@hidewild/game/difficulty";
-const BOT_LOOKAHEAD = 2.2;
-const BOT_STEER_OFFSETS = [
-  0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, Math.PI / 2, -Math.PI / 2,
-];
-// Bots aim straight at their target; steer around the nearest obstacle
-// instead of getting stuck against it when that line is blocked.
-function steerAround(p, yaw) {
-  for (const offset of BOT_STEER_OFFSETS) {
-    const a = yaw + offset;
-    if (
-      !blocked(p.x + Math.sin(a) * BOT_LOOKAHEAD, p.z + Math.cos(a) * BOT_LOOKAHEAD)
-    )
-      return a;
-  }
-  return yaw;
-}
+import { botDirection } from "@hidewild/game/navigation";
 export function createGameEngine() {
   const rooms = new Map(),
     sessions = new Map();
@@ -282,10 +267,30 @@ export function createGameEngine() {
             ? Math.atan2(target.x - p.x, target.z - p.z)
             : Math.atan2(p.x - (seeker?.x || 0), p.z - (seeker?.z || 0)) +
               Math.sin(now / 2400 + p.x) * 0.7;
-          const yaw = steerAround(p, rawYaw);
+          let destination = target;
+          if (!destination) {
+            // A stable, reachable escape destination prevents oscillating at walls.
+            destination = {
+              x: p.x + Math.sin(rawYaw) * 12,
+              z: p.z + Math.cos(rawYaw) * 12,
+            };
+            for (
+              let turn = 0;
+              blocked(destination.x, destination.z) && turn < 8;
+              turn++
+            ) {
+              const angle = rawYaw + ((turn + 1) * Math.PI) / 4;
+              destination = {
+                x: p.x + Math.sin(angle) * 12,
+                z: p.z + Math.cos(angle) * 12,
+              };
+            }
+          }
+          const direction = botDirection(p, destination, now);
+          const yaw = direction.yaw;
           const rules = difficultyFor(r);
           p.input = {
-            forward: rules?.speed ?? 1,
+            forward: direction.forward * (rules?.speed ?? 1),
             yaw,
             sprint: !!target || !!rules?.sprint,
             tag: true,

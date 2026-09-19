@@ -1,6 +1,13 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { cabins, trees, rocks, fences, blocked, move } from "@hidewild/game/world";
+import {
+  cabins,
+  trees,
+  rocks,
+  fences,
+  blocked,
+  move,
+} from "@hidewild/game/world";
 export function createWorld(canvas, isTouch, inputsRef) {
   let state = null,
     session = null,
@@ -121,7 +128,7 @@ export function createWorld(canvas, isTouch, inputsRef) {
     if (Math.abs(x) < 7 || Math.abs(z) < 5 || blocked(x, z)) continue;
     cone(x, 0.18, z, 0.12, 0.4, i % 3 ? "#82915a" : "#b8ad71", scene, false);
   }
-  for (const {x} of fences) {
+  for (const { x } of fences) {
     box(x, 1, -82, 0.2, 2, 0.2, "#6b6650");
     box(x + 4, 1.2, -82, 8, 0.13, 0.13, "#6b6650");
     box(x + 4, 0.6, -82, 8, 0.13, 0.13, "#6b6650");
@@ -172,8 +179,38 @@ export function createWorld(canvas, isTouch, inputsRef) {
     ];
     g.position.set(p.x, p.y, p.z);
     g.rotation.y = p.yaw;
+    const labelCanvas = document.createElement("canvas");
+    labelCanvas.width = 512;
+    labelCanvas.height = 96;
+    const labelContext = labelCanvas.getContext("2d");
+    labelContext.fillStyle = "rgba(20,35,26,0.85)";
+    labelContext.fillRect(0, 0, 512, 96);
+    labelContext.font = "600 40px system-ui";
+    labelContext.textAlign = "center";
+    labelContext.textBaseline = "middle";
+    labelContext.fillStyle = "#fff";
+    labelContext.fillText(p.name || "Explorer", 256, 48, 480);
+    const labelTexture = new THREE.CanvasTexture(labelCanvas);
+    const label = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: labelTexture,
+        depthTest: true,
+        depthWrite: false,
+      }),
+    );
+    label.position.set(0, 2.5, 0);
+    label.scale.set(2.5, 0.47, 1);
+    g.add(label);
     scene.add(g);
-    const a = { g, legs, arms, body, last: new THREE.Vector3(), role: p.role };
+    const a = {
+      g,
+      legs,
+      arms,
+      body,
+      last: new THREE.Vector3(),
+      role: p.role,
+      label,
+    };
     avatars.set(p.id, a);
     return a;
   }
@@ -206,6 +243,8 @@ export function createWorld(canvas, isTouch, inputsRef) {
       for (const p of state.players) {
         let a = avatars.get(p.id);
         if (a && a.role !== p.role) {
+          a.label.material.map.dispose();
+          a.label.material.dispose();
           scene.remove(a.g);
           avatars.delete(p.id);
           a = null;
@@ -223,7 +262,11 @@ export function createWorld(canvas, isTouch, inputsRef) {
         if (a.g.position.distanceTo(target) > 8) a.g.position.copy(target);
         const blend = 1 - Math.exp(-dt * 15);
         if (blocked(a.g.position.x, a.g.position.z)) a.g.position.copy(target);
-        move(a.g.position, (target.x - a.g.position.x) * blend, (target.z - a.g.position.z) * blend);
+        move(
+          a.g.position,
+          (target.x - a.g.position.x) * blend,
+          (target.z - a.g.position.z) * blend,
+        );
         a.g.position.y += (target.y - a.g.position.y) * blend;
         const angle = Math.atan2(
           Math.sin(p.yaw - a.g.rotation.y),
@@ -250,6 +293,8 @@ export function createWorld(canvas, isTouch, inputsRef) {
       }
       for (const [id, a] of avatars)
         if (!state.players.some((p) => p.id === id)) {
+          a.label.material.map.dispose();
+          a.label.material.dispose();
           scene.remove(a.g);
           avatars.delete(id);
         }
@@ -296,9 +341,12 @@ export function createWorld(canvas, isTouch, inputsRef) {
         const speed = (input.sprint ? 17 : 9) * dt;
         const forward = input.forward || 0,
           side = input.side || 0;
-        spectatePos.x += (Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed;
-        spectatePos.z += (Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed;
-        spectatePos.y += ((input.jump ? 1 : 0) - (input.crouch ? 1 : 0)) * speed;
+        spectatePos.x +=
+          (Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed;
+        spectatePos.z +=
+          (Math.cos(yaw) * forward - Math.sin(yaw) * side) * speed;
+        spectatePos.y +=
+          ((input.jump ? 1 : 0) - (input.crouch ? 1 : 0)) * speed;
         spectatePos.y = Math.max(1, Math.min(60, spectatePos.y));
         camera.position.copy(spectatePos);
         camera.lookAt(
@@ -364,7 +412,11 @@ export function createWorld(canvas, isTouch, inputsRef) {
       state = snapshot;
       session = { id };
       if (!snapshot) {
-        for (const a of avatars.values()) scene.remove(a.g);
+        for (const a of avatars.values()) {
+          a.label.material.map.dispose();
+          a.label.material.dispose();
+          scene.remove(a.g);
+        }
         avatars.clear();
         spectating = false;
         spectatePos = null;
@@ -393,6 +445,10 @@ export function createWorld(canvas, isTouch, inputsRef) {
       scene.traverse((o) => {
         o.geometry?.dispose();
       });
+      for (const a of avatars.values()) {
+        a.label.material.map.dispose();
+        a.label.material.dispose();
+      }
       Object.values(mats).forEach((m) => m.dispose());
       renderer.dispose();
     },
