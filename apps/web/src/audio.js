@@ -128,21 +128,80 @@ export const audio = {
   },
 };
 
+// Web Speech exposes no gender field. Prefer known female English voices,
+// then fall back to the device's English voice when those are not installed.
+let countdownVoice = null;
+function refreshCountdownVoice() {
+  const voices = window.speechSynthesis
+    .getVoices()
+    .filter((v) => /^en(?:-|_)/i.test(v.lang));
+  const preferred = [
+    /\bsamantha\b/i,
+    /\b(zira|aria|jenny|susan|hazel|karen|moira|tessa|sangeeta|veena)\b/i,
+    /\bfemale\b/i,
+  ];
+  countdownVoice =
+    preferred
+      .map((pattern) => voices.find((v) => pattern.test(v.name)))
+      .find(Boolean) ||
+    voices.find((v) => v.default) ||
+    voices.find((v) => /^en-US$/i.test(v.lang)) ||
+    voices[0] ||
+    null;
+}
+if (typeof window !== "undefined" && "speechSynthesis" in window) {
+  refreshCountdownVoice();
+  window.speechSynthesis.addEventListener(
+    "voiceschanged",
+    refreshCountdownVoice,
+  );
+}
+const countWords = [
+  "zero",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+  "twelve",
+  "thirteen",
+  "fourteen",
+  "fifteen",
+  "sixteen",
+  "seventeen",
+  "eighteen",
+  "nineteen",
+  "twenty",
+  "twenty one",
+  "twenty two",
+  "twenty three",
+  "twenty four",
+  "twenty five",
+];
 let spokenNumber = null;
 let speechGeneration = 0;
 audio.announceCount = function (number) {
   if (!on || !ctx || document.hidden || !("speechSynthesis" in window)) return;
+  if (!Number.isFinite(number)) return;
   const count = Math.max(0, Math.min(25, Math.floor(number)));
   if (spokenNumber === count) return;
   spokenNumber = count;
   const generation = ++speechGeneration;
   window.speechSynthesis.cancel();
-  const speech = new SpeechSynthesisUtterance(String(count));
-  speech.lang = "en-US";
-  speech.rate = 1.08;
-  speech.pitch = 0.95;
-  speech.volume = 0.8;
-  bus.gain.setTargetAtTime(0.24, ctx.currentTime, 0.04);
+  if (!countdownVoice) refreshCountdownVoice();
+  const speech = new SpeechSynthesisUtterance(countWords[count]);
+  if (countdownVoice) speech.voice = countdownVoice;
+  speech.lang = countdownVoice?.lang || "en-US";
+  speech.rate = 0.95;
+  speech.pitch = 1;
+  speech.volume = 1;
+  bus.gain.setTargetAtTime(0.08, ctx.currentTime, 0.025);
   const restore = () => {
     if (generation === speechGeneration && ctx)
       bus.gain.setTargetAtTime(0.8, ctx.currentTime, 0.1);
