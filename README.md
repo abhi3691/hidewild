@@ -25,6 +25,9 @@ The original soundtrack, **Secrets in the Pines**, uses soft plucked notes, sust
 
 Solo practice offers Low, Normal, Medium, High and Very High difficulty. Low has slow bots, exact direction/distance hints and 3.5-meter tags; Normal has approximate hints and 3-meter tags; Medium has nearby hints and standard tags. High and Very High remove hints, with sprinting bots on Very High. Multiplayer retains the standard rules.
 
+## Bot behavior
+Bots use server-side game AI with obstacle-aware routes. Hiders choose cover, crouch at hiding spots, and relocate when discovered. Seekers patrol likely hiding places, chase visible opponents, and investigate their last known position. Difficulty changes reaction time and detection range; no external AI service is required.
+
 ## Rooms and reconnects
 A disconnected player keeps their slot for 60 seconds. Refreshing the same tab resumes it from session storage. Rooms and sessions are kept in memory, so server restarts erase them; expired codes show a specific explanation. Rounds in progress reject new players. Free hosting may take about a minute to wake. This is a single-instance prototype with no accounts, persistence or matchmaking.
 

@@ -3,9 +3,8 @@ import { resolve, extname } from "node:path";
 import { randomUUID, randomInt } from "node:crypto";
 import { stepPlayer } from "@hidewild/game/physics";
 import { attemptTag } from "@hidewild/game/tag";
-import { blocked } from "@hidewild/game/world";
-import { DIFFICULTIES, difficultyFor } from "@hidewild/game/difficulty";
-import { botDirection } from "@hidewild/game/navigation";
+import { DIFFICULTIES } from "@hidewild/game/difficulty";
+import { botInput } from "@hidewild/game/bot-ai";
 export function createGameEngine() {
   const rooms = new Map(),
     sessions = new Map();
@@ -254,48 +253,7 @@ export function createGameEngine() {
       }
       for (const p of r.players.values()) {
         if (p.bot) {
-          const seeker = [...r.players.values()].find(
-            (p) => p.role === "seeker",
-          );
-          const target =
-            p.role === "seeker"
-              ? [...r.players.values()].find(
-                  (q) => q.role === "hider" && !q.caught,
-                )
-              : null;
-          const rawYaw = target
-            ? Math.atan2(target.x - p.x, target.z - p.z)
-            : Math.atan2(p.x - (seeker?.x || 0), p.z - (seeker?.z || 0)) +
-              Math.sin(now / 2400 + p.x) * 0.7;
-          let destination = target;
-          if (!destination) {
-            // A stable, reachable escape destination prevents oscillating at walls.
-            destination = {
-              x: p.x + Math.sin(rawYaw) * 12,
-              z: p.z + Math.cos(rawYaw) * 12,
-            };
-            for (
-              let turn = 0;
-              blocked(destination.x, destination.z) && turn < 8;
-              turn++
-            ) {
-              const angle = rawYaw + ((turn + 1) * Math.PI) / 4;
-              destination = {
-                x: p.x + Math.sin(angle) * 12,
-                z: p.z + Math.cos(angle) * 12,
-              };
-            }
-          }
-          const direction = botDirection(p, destination, now);
-          const yaw = direction.yaw;
-          const rules = difficultyFor(r);
-          p.input = {
-            forward: direction.forward * (rules?.speed ?? 1),
-            yaw,
-            sprint: !!target || !!rules?.sprint,
-            tag: true,
-            crouch: false,
-          };
+          p.input = botInput(r, p, now);
         } else if (now - (p.lastInput || 0) > 500) p.input = {};
         const input = p.input;
         const frozen =

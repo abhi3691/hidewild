@@ -7,6 +7,7 @@
     "./tag": "./tag.js",
     "./physics": "./physics.js",
     "./difficulty": "./difficulty.js",
-    "./navigation": "./navigation.js"
+    "./navigation": "./navigation.js",
+    "./bot-ai": "./bot-ai.js"
   }
 }
