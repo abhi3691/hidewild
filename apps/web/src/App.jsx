@@ -447,6 +447,25 @@ export default function App() {
         if (!e.repeat) setMenu(true);
         return;
       }
+      if (e.code === "Tab") {
+        e.preventDefault();
+        const snap = snapRef.current;
+        const meNow = snap?.players.find(
+          (p) => p.id === sessionRef.current?.id,
+        );
+        const ghost = snap?.phase === "seek" && !!meNow?.caught;
+        if (!ghost || e.repeat) return;
+        const others = snap.players.filter(
+          (p) => p.id !== sessionRef.current?.id && !p.caught,
+        );
+        const ids = [null, ...others.map((p) => p.id)];
+        setFollowId((prev) => {
+          const idx = ids.indexOf(prev);
+          const step = e.shiftKey ? -1 : 1;
+          return ids[(idx + step + ids.length) % ids.length];
+        });
+        return;
+      }
       if (
         [
           "KeyW",
@@ -1033,10 +1052,21 @@ export default function App() {
                   .map((p) => (
                     <button
                       key={p.id}
+                      className={p.role === "seeker" ? "seeker" : ""}
                       aria-pressed={followId === p.id}
                       onClick={() => setFollowId(p.id)}
                     >
-                      <Icon name={p.bot ? "forest" : "user"} /> {p.name}
+                      <Icon
+                        name={
+                          p.role === "seeker"
+                            ? "target"
+                            : p.bot
+                              ? "forest"
+                              : "user"
+                        }
+                      />
+                      {p.name}
+                      {p.role === "seeker" ? " · Seeker" : ""}
                     </button>
                   ))}
               </div>
@@ -1124,10 +1154,10 @@ export default function App() {
                 {followId
                   ? touch
                     ? "Drag to look around · pick Free fly to move"
-                    : "Mouse look to orbit · pick Free fly to move"
+                    : "Mouse look to orbit · pick Free fly to move · Tab to switch"
                   : touch
                     ? "Drag to look · joystick to fly"
-                    : "WASD to fly · mouse look · Shift boost · Space up · C down"}
+                    : "WASD to fly · mouse look · Shift boost · Space up · C down · Tab to switch"}
               </div>
               {touch && !followId && (
                 <div className="touch-deck">
