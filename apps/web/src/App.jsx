@@ -36,6 +36,22 @@ function exitFullscreen() {
     exit?.call(document)?.catch?.(() => {});
   } catch {}
 }
+function lockLandscape() {
+  if (!touch) return;
+  try {
+    screen.orientation?.lock?.("landscape").catch(() => {});
+  } catch {}
+}
+function enterImmersive() {
+  const el = document.documentElement,
+    req = el.requestFullscreen || el.webkitRequestFullscreen;
+  let result;
+  try {
+    result = req?.call(el);
+  } catch {}
+  if (result?.then) result.then(lockLandscape).catch(() => {});
+  else lockLandscape();
+}
 const store = {
   get(k) {
     try {
@@ -152,6 +168,11 @@ export default function App() {
     [sprint, setSprint] = useState(false),
     [followId, setFollowId] = useState(null),
     [fullscreen, setFullscreen] = useState(isFullscreen),
+    [portrait, setPortrait] = useState(
+      () => matchMedia("(orientation: portrait)").matches,
+    ),
+    [rotateDismissed, setRotateDismissed] = useState(false),
+    [view, setView] = useState("play"),
     [tour, setTour] = useState(() => {
       try {
         return localStorage.getItem("hidewild.tour.v2") ? null : 0;
@@ -316,6 +337,15 @@ export default function App() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [session]);
   useEffect(() => {
+    const mq = matchMedia("(orientation: portrait)");
+    const onChange = () => setPortrait(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  useEffect(() => {
+    setRotateDismissed(false);
+  }, [session]);
+  useEffect(() => {
     document.body.classList.toggle("ghost-mode", spectating);
     return () => document.body.classList.remove("ghost-mode");
   }, [spectating]);
@@ -428,7 +458,7 @@ export default function App() {
       setError("Enter the six-character room code from your host.");
       return;
     }
-    requestFullscreen();
+    enterImmersive();
     setBusy(true);
     setError("");
     try {
@@ -493,6 +523,9 @@ export default function App() {
       request("leave", { token: sessionRef.current.token }, 3000).catch(
         () => {},
       );
+    try {
+      screen.orientation?.unlock?.();
+    } catch {}
     resetInput();
     store.remove("hidewild.session");
     sessionRef.current = null;
@@ -631,7 +664,28 @@ export default function App() {
             <br />
             Leave the ordinary behind.
           </p>
-          <section className="join-card">
+          <nav className="view-tabs" role="tablist" aria-label="Home sections">
+            <button
+              role="tab"
+              aria-selected={view === "play"}
+              aria-pressed={view === "play"}
+              onClick={() => setView("play")}
+            >
+              Play
+            </button>
+            <button
+              role="tab"
+              aria-selected={view === "rooms"}
+              aria-pressed={view === "rooms"}
+              onClick={() => setView("rooms")}
+            >
+              Public rooms
+            </button>
+          </nav>
+          <section
+            className="join-card"
+            hidden={view !== "play"}
+          >
             <label>
               Your callsign
               <input
@@ -735,7 +789,9 @@ export default function App() {
               </p>
             )}
           </section>
-          <LobbyHub join={join} busy={busy} profile={profile} />
+          {view === "rooms" && (
+            <LobbyHub join={join} busy={busy} profile={profile} />
+          )}
           <button className="text-button" onClick={() => setTour(0)}>
             How to play <Icon name="arrow" />
           </button>
@@ -1018,6 +1074,19 @@ export default function App() {
           <div className="tag-feedback" role="status">
             {feedback || (inReach ? "Hider in reach — tag now" : "")}
           </div>
+        </div>
+      )}
+      {session && touch && portrait && !rotateDismissed && (
+        <div className="rotate-prompt" role="status">
+          <Icon name="rotate" />
+          <h2>Turn your device sideways</h2>
+          <p>Hidewild plays best in landscape — wider view, easier controls.</p>
+          <button
+            className="primary"
+            onClick={() => setRotateDismissed(true)}
+          >
+            Continue in portrait
+          </button>
         </div>
       )}
       {tour !== null && (

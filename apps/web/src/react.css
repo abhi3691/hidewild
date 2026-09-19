@@ -173,14 +173,28 @@ h1 em {
   color: #ced7c6;
   line-height: 1.8;
 }
+.view-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 20px 0 0;
+  max-width: 440px;
+}
+.view-tabs button {
+  flex: 1;
+  font-size: 13px;
+  background: #1a2f26cc;
+}
 .join-card {
   max-width: 440px;
   background: #223b31ed;
   border: 1px solid #dce5b23d;
   padding: 24px;
   border-radius: 16px;
-  margin: 25px 0 10px;
+  margin: 14px 0 10px;
   backdrop-filter: blur(10px);
+}
+.join-card[hidden] {
+  display: none;
 }
 .join-actions {
   display: flex;
@@ -585,8 +599,15 @@ h1 em {
     line-height: 1.5;
     margin: 6px 0 0;
   }
+  .view-tabs {
+    margin-top: 14px;
+  }
+  .view-tabs button {
+    font-size: 12px;
+    padding: 10px;
+  }
   .lobby-hub {
-    margin-top: 16px;
+    margin-top: 0;
     padding: 16px;
   }
   .lobby-hub h2 {
@@ -989,4 +1010,42 @@ summary {
 .lobby-panel {
   max-height: 65dvh;
   overflow-y: auto;
+}
+.rotate-prompt {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  padding: 32px;
+  background: #0f1f18f2;
+}
+.rotate-prompt .icon {
+  width: 56px;
+  height: 56px;
+  color: #dce5b2;
+  animation: rotate-hint 1.8s ease-in-out infinite;
+}
+.rotate-prompt h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.rotate-prompt p {
+  max-width: 320px;
+  font-size: 14px;
+  color: #ced7c6;
+  margin: 0;
+}
+@keyframes rotate-hint {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-90deg);
+  }
 }
