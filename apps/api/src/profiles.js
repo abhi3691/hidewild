@@ -1,3 +1,4 @@
+import { normalizeAppearance } from "@hidewild/game/appearance";
 import { readFileSync, mkdirSync, writeFileSync, renameSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -11,6 +12,7 @@ export function createProfiles(
     if (e.code !== "ENOENT") throw e;
   }
   const view = (p) => ({
+    appearance: normalizeAppearance(p.appearance),
     id: p.id,
     name: p.name,
     xp: p.xp,
@@ -35,7 +37,7 @@ export function createProfiles(
     renameSync(file + ".tmp", file);
   }
   return {
-    get(token, name) {
+    get(token, name, appearance) {
       let p =
         typeof token === "string" && Object.hasOwn(records, token)
           ? records[token]
@@ -52,6 +54,7 @@ export function createProfiles(
         };
       }
       p.name = name;
+      if (appearance) p.appearance = normalizeAppearance(appearance);
       save();
       return { token, profile: view(p) };
     },

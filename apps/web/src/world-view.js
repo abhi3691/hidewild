@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createCharacter } from "./character.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
   MAPS,
@@ -184,33 +185,28 @@ export function createWorld(canvas, isTouch, inputsRef, map = "forest") {
   }
   const avatars = new Map();
   function avatar(p) {
-    const g = new THREE.Group();
-    const c = p.role === "seeker" ? "#c77751" : "#d2bf82";
-    const body = box(0, 1.08, 0, 0.62, 0.7, 0.38, c, g);
-    const head = box(0, 1.68, 0, 0.4, 0.42, 0.4, "#dab494", g);
-    box(0, 1.89, 0, 0.45, 0.16, 0.46, "#555841", g);
-    box(0, 1.16, -0.27, 0.4, 0.5, 0.2, "#4c5844", g);
-    const legs = [
-      box(-0.17, 0.4, 0, 0.23, 0.75, 0.25, "#39493e", g),
-      box(0.17, 0.4, 0, 0.23, 0.75, 0.25, "#39493e", g),
-    ];
-    const arms = [
-      box(-0.43, 1.02, 0, 0.2, 0.68, 0.23, c, g),
-      box(0.43, 1.02, 0, 0.2, 0.68, 0.23, c, g),
-    ];
+    const character = createCharacter(p.appearance, p.role),
+      g = character.root;
     g.position.set(p.x, p.y, p.z);
     g.rotation.y = p.yaw;
     const labelCanvas = document.createElement("canvas");
     labelCanvas.width = 512;
     labelCanvas.height = 96;
     const labelContext = labelCanvas.getContext("2d");
-    labelContext.fillStyle = "rgba(20,35,26,0.85)";
+    labelContext.fillStyle =
+      p.role === "seeker" ? "rgba(119,46,15,0.96)" : "rgba(20,35,26,0.85)";
     labelContext.fillRect(0, 0, 512, 96);
-    labelContext.font = "600 40px system-ui";
+    labelContext.font =
+      p.role === "seeker" ? "800 32px system-ui" : "600 40px system-ui";
     labelContext.textAlign = "center";
     labelContext.textBaseline = "middle";
     labelContext.fillStyle = "#fff";
-    labelContext.fillText(p.name || "Explorer", 256, 48, 480);
+    labelContext.fillText(
+      `${p.role === "seeker" ? "SEEKER · " : ""}${p.name || "Explorer"}`,
+      256,
+      48,
+      480,
+    );
     const labelTexture = new THREE.CanvasTexture(labelCanvas);
     const label = new THREE.Sprite(
       new THREE.SpriteMaterial({
@@ -225,9 +221,8 @@ export function createWorld(canvas, isTouch, inputsRef, map = "forest") {
     scene.add(g);
     const a = {
       g,
-      legs,
-      arms,
-      body,
+      character,
+      appearanceKey: JSON.stringify(p.appearance),
       last: new THREE.Vector3(),
       role: p.role,
       label,
@@ -263,7 +258,12 @@ export function createWorld(canvas, isTouch, inputsRef, map = "forest") {
     if (state) {
       for (const p of state.players) {
         let a = avatars.get(p.id);
-        if (a && a.role !== p.role) {
+        if (
+          a &&
+          (a.role !== p.role ||
+            a.appearanceKey !== JSON.stringify(p.appearance))
+        ) {
+          a.character.dispose();
           a.label.material.map.dispose();
           a.label.material.dispose();
           scene.remove(a.g);
@@ -294,26 +294,20 @@ export function createWorld(canvas, isTouch, inputsRef, map = "forest") {
           Math.cos(p.yaw - a.g.rotation.y),
         );
         a.g.rotation.y += angle * (1 - Math.exp(-dt * 18));
-        a.g.scale.y +=
-          ((p.crouch ? 0.65 : 1) - a.g.scale.y) * (1 - Math.exp(-dt * 14));
         a.g.visible = !p.caught;
-        a.legs.forEach(
-          (l, i) =>
-            (l.rotation.x +=
-              ((moving ? Math.sin(t * 0.012 + i * Math.PI) * 0.55 : 0) -
-                l.rotation.x) *
-              (1 - Math.exp(-dt * 18))),
-        );
-        a.arms.forEach(
-          (l, i) =>
-            (l.rotation.x +=
-              ((moving ? -Math.sin(t * 0.012 + i * Math.PI) * 0.4 : 0) -
-                l.rotation.x) *
-              (1 - Math.exp(-dt * 18))),
+        a.character.animate(
+          {
+            speed: Math.hypot(p.vx || 0, p.vz || 0),
+            crouch: p.crouch,
+            airborne: p.y > 0.05,
+            time: t / 1000,
+          },
+          dt,
         );
       }
       for (const [id, a] of avatars)
         if (!state.players.some((p) => p.id === id)) {
+          a.character.dispose();
           a.label.material.map.dispose();
           a.label.material.dispose();
           scene.remove(a.g);
@@ -434,6 +428,7 @@ export function createWorld(canvas, isTouch, inputsRef, map = "forest") {
       session = { id };
       if (!snapshot) {
         for (const a of avatars.values()) {
+          a.character.dispose();
           a.label.material.map.dispose();
           a.label.material.dispose();
           scene.remove(a.g);
@@ -467,6 +462,7 @@ export function createWorld(canvas, isTouch, inputsRef, map = "forest") {
         o.geometry?.dispose();
       });
       for (const a of avatars.values()) {
+        a.character.dispose();
         a.label.material.map.dispose();
         a.label.material.dispose();
       }

@@ -55,7 +55,12 @@ test("public matching, private isolation, bot fill, chat authorization and round
   };
   try {
     const a = (
-      await request("join", { name: "A", public: true, map: "snow" })
+      await request("join", {
+        name: "A",
+        public: true,
+        map: "snow",
+        appearance: { skin: "deep", shirt: "blue", style: "bun" },
+      })
     ).json();
     const b = (
       await request("join", { name: "B", quick: true, map: "snow" })
@@ -85,6 +90,14 @@ test("public matching, private isolation, bot fill, chat authorization and round
     );
     const stream = await request("events?token=" + a.token, null, "GET");
     const privateStream = await request("events?token=" + c.token, null, "GET");
+    assert.equal(
+      stream.latest().players.find((p) => p.id === a.id).appearance.skin,
+      "deep",
+    );
+    assert.equal(
+      stream.latest().players.find((p) => p.id === a.id).appearance.style,
+      "bun",
+    );
     assert.equal(stream.latest().chat[0].text, "hello <script>");
     assert.equal(privateStream.latest().chat.length, 0);
     assert.equal(stream.latest().players[0].profileToken, undefined);

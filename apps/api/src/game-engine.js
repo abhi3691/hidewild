@@ -5,6 +5,7 @@ import { stepPlayer } from "@hidewild/game/physics";
 import { attemptTag } from "@hidewild/game/tag";
 import { DIFFICULTIES } from "@hidewild/game/difficulty";
 import { botInput } from "@hidewild/game/bot-ai";
+import { normalizeAppearance } from "@hidewild/game/appearance";
 import { MAPS } from "@hidewild/game/world";
 import { createProfiles } from "./profiles.js";
 export function createGameEngine(options = {}) {
@@ -79,13 +80,20 @@ export function createGameEngine(options = {}) {
       });
     }
   }
-  function join(r, name, bot = false, profileToken) {
+  function join(r, name, bot = false, profileToken, appearance) {
     const id = randomUUID(),
       token = randomUUID();
     const identity = bot
       ? null
-      : profiles.get(profileToken, name.slice(0, 20) || "Explorer");
+      : profiles.get(profileToken, name.slice(0, 20) || "Explorer", appearance);
     const p = {
+      appearance:
+        identity?.profile.appearance ||
+        normalizeAppearance({
+          shirt: ["sage", "blue", "rust", "plum", "sand"][r.players.size % 5],
+          skin: ["light", "warm", "tan", "brown", "deep"][r.players.size % 5],
+          style: r.players.size % 2 ? "short" : "cropped",
+        }),
       map: r.map,
       profileToken: identity?.token,
       profile: identity?.profile,
@@ -258,6 +266,7 @@ export function createGameEngine(options = {}) {
             String(b.name || "Explorer"),
             false,
             b.profileToken,
+            b.appearance,
           );
           if (b.practice && !b.code) {
             for (let i = 0; i < 4; i++)

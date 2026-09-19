@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
+import { CharacterCustomizer } from "./CharacterCustomizer.jsx";
+import { normalizeAppearance } from "@hidewild/game/appearance";
 import { TutorialCinema } from "./TutorialCinema.jsx";
 import { createWorld } from "./world-view.js";
 import { icon } from "./icons.js";
@@ -154,6 +156,21 @@ export default function App() {
     jumpUntil = useRef(0),
     tagBusy = useRef(false),
     look = useRef(null);
+  const [appearance, setAppearance] = useState(() => {
+    try {
+      return normalizeAppearance(
+        JSON.parse(localStorage.getItem("hidewild.appearance") || "{}"),
+      );
+    } catch {
+      return normalizeAppearance();
+    }
+  });
+  function customize(next) {
+    setAppearance(next);
+    try {
+      localStorage.setItem("hidewild.appearance", JSON.stringify(next));
+    } catch {}
+  }
   const [seekers, setSeekers] = useState(1);
   const [selectedMap, setSelectedMap] = useState("forest"),
     [publicRoom, setPublicRoom] = useState(false);
@@ -483,6 +500,7 @@ export default function App() {
         public: mode === "create" && publicRoom,
         map: selectedMap,
         seekers,
+        appearance,
         profileToken: (() => {
           try {
             return localStorage.getItem("hidewild.profileToken");
@@ -741,6 +759,7 @@ export default function App() {
               </label>
               <button disabled={busy}>Join</button>
             </form>
+            <CharacterCustomizer value={appearance} onChange={customize} />
             <details className="options">
               <summary>Game options</summary>
               <label className="difficulty">

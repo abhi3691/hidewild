@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { createCharacter } from "./character.js";
 import {
   tutorialCabin,
   tutorialTrees,
@@ -114,22 +115,14 @@ export function TutorialCinema({ chapter }) {
       const r = mesh(new THREE.DodecahedronGeometry(1.4), "#929482", x, 0.8, z);
       r.scale.set(1.3, 0.9, 1);
     }
-    function person(color) {
-      const g = new THREE.Group();
-      scene.add(g);
-      box(0, 1.3, 0, 0.65, 0.85, 0.42, color, g);
-      mesh(new THREE.SphereGeometry(0.28, 20, 16), "#d5af88", 0, 1.98, 0, g);
-      const legs = [-0.18, 0.18].map((x) =>
-        box(x, 0.5, 0, 0.22, 0.85, 0.23, "#303e38", g),
-      );
-      const arms = [-0.46, 0.46].map((x) =>
-        box(x, 1.3, 0, 0.2, 0.75, 0.22, color, g),
-      );
-      return { g, legs, arms };
+    function person(shirt, role) {
+      const character = createCharacter({ shirt }, role);
+      scene.add(character.root);
+      return { g: character.root, character };
     }
-    const seeker = person("#c77950"),
-      hider = person("#d8c887"),
-      partner = person("#c77950");
+    const seeker = person("rust", "seeker"),
+      hider = person("sand", "hider"),
+      partner = person("rust", "seeker");
     seeker.g.position.set(chapter === "seek" ? 1 : 2, 0, 4);
     hider.g.position.set(
       chapter === "seek" ? 1 : 0,
@@ -239,18 +232,7 @@ export function TutorialCinema({ chapter }) {
       for (const [index, p] of [seeker, hider, partner].entries()) {
         const walking =
           index === 0 ? seekerMoving : index === 1 ? hiderMoving : false;
-        p.legs.forEach(
-          (leg, i) =>
-            (leg.rotation.x = walking
-              ? Math.sin(t * 7 + i * Math.PI) * 0.45
-              : 0),
-        );
-        p.arms.forEach(
-          (arm, i) =>
-            (arm.rotation.x = walking
-              ? Math.sin(t * 7 + i * Math.PI + Math.PI) * 0.35
-              : 0),
-        );
+        p.character.animate({ speed: walking ? 1.8 : 0, time: t }, step);
       }
       const orbit = 0.25 + Math.sin(t * 0.12) * 0.2;
       camera.position.set(
@@ -268,6 +250,7 @@ export function TutorialCinema({ chapter }) {
       visibility.disconnect();
       scene.traverse((o) => o.geometry?.dispose());
       materials.forEach((m) => m.dispose());
+      for (const p of [seeker, hider, partner]) p.character.dispose();
       sun.shadow.map?.dispose();
       renderer.dispose();
     };
