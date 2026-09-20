@@ -1328,6 +1328,12 @@ summary {
   color: #c3cdbb;
   margin-bottom: 12px;
 }
+.character-studio > canvas { position: sticky; top: 12px; }
+@media (max-width: 600px) {
+  .character-studio { grid-template-columns: 1fr; }
+  .character-studio > canvas { position: static; height: 260px; }
+  .character-studio select { min-height: 44px; font-size: 16px; }
+}
 
 /* Keep landscape HUD zones separate, including phones with display cutouts. */
 .touch:is([data-phase="lobby"], [data-phase="ended"]) :is(.touch-deck, .stamina, .look-hint, .notice) {

@@ -6,6 +6,8 @@ export function CharacterCustomizer({ value, onChange }) {
   const [open, setOpen] = useState(false);
   const canvas = useRef(null),
     [motion, setMotion] = useState("walk");
+  const [turntable, setTurntable] = useState(true);
+  const [previewSpeed, setPreviewSpeed] = useState(1);
   useEffect(() => {
     if (!open) return;
     let renderer;
@@ -31,6 +33,7 @@ export function CharacterCustomizer({ value, onChange }) {
     const rig = createCharacter(value);
     scene.add(rig.root);
     const resize = () => {
+      if (!canvas.current) return;
       const r = canvas.current.getBoundingClientRect();
       renderer.setSize(r.width, r.height, false);
       camera.aspect = r.width / Math.max(1, r.height);
@@ -52,8 +55,9 @@ export function CharacterCustomizer({ value, onChange }) {
           crouch: motion === "crouch",
           time: t / 1000,
         },
-        dt,
-      );
+          dt * previewSpeed,
+        );
+      if (turntable) rig.root.rotation.y += dt * .35;
       renderer.render(scene, camera);
     }
     frame = requestAnimationFrame(draw);
@@ -63,7 +67,7 @@ export function CharacterCustomizer({ value, onChange }) {
       rig.dispose();
       renderer.dispose();
     };
-  }, [value, motion, open]);
+  }, [value, motion, open, turntable, previewSpeed]);
   return (
     <details
       className="character-customizer"
@@ -82,13 +86,27 @@ export function CharacterCustomizer({ value, onChange }) {
               <option value="crouch">Crouch</option>
             </select>
           </label>
-          {Object.entries(APPEARANCE).map(([key, options]) => (
+          <label>Preview speed
+            <select value={previewSpeed} onChange={(e) => setPreviewSpeed(Number(e.target.value))}>
+              <option value={0.5}>Slow motion</option>
+              <option value={1}>Normal speed</option>
+            </select>
+          </label>
+          <button type="button" aria-pressed={turntable} onClick={() => setTurntable(!turntable)}>
+            {turntable ? "Pause rotation" : "Rotate character"}
+          </button>
+          {Object.entries(APPEARANCE).filter(([key]) => ["helmet", "visor", "shirt", "pants", "gloves", "boots"].includes(key)).map(([key, options]) => (
             <label key={key}>
               {
                 {
+                  model: "Character",
+                  helmet: "Helmet color",
+                  visor: "Visor tint",
+                  gloves: "Glove color",
+                  boots: "Boot color",
                   skin: "Skin tone",
                   hair: "Hair color",
-                  shirt: "Top color",
+                  shirt: "Vest color",
                   pants: "Trouser color",
                   style: "Hair style",
                 }[key]
@@ -99,7 +117,7 @@ export function CharacterCustomizer({ value, onChange }) {
               >
                 {Object.entries(options).map(([id, label]) => (
                   <option value={id} key={id}>
-                    {key === "style"
+                    {key === "style" || key === "model"
                       ? label
                       : id[0].toUpperCase() + id.slice(1)}
                   </option>
@@ -110,6 +128,7 @@ export function CharacterCustomizer({ value, onChange }) {
         </div>
       </div>
       <small>
+        Customize your expedition outfit.
         Your appearance is saved on this browser and shown to other players.
         Orange armbands identify seekers.
       </small>

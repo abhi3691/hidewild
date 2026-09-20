@@ -16,7 +16,8 @@ import "./react.css";
 import { LobbyHub, Rankings } from "./LobbyHub.jsx";
 import { RoomChat } from "./RoomChat.jsx";
 const API = (import.meta.env.VITE_GAME_SERVER_URL || "").replace(/\/$/, "");
-const touch = matchMedia("(pointer: coarse)").matches;
+const touch = matchMedia("(pointer: coarse)").matches ||
+  (import.meta.env.DEV && new URLSearchParams(location.search).get("touch") === "1");
 const fullscreenSupported =
   typeof document !== "undefined" &&
   !!(
@@ -641,7 +642,8 @@ export default function App() {
       pending?.catch(() => {});
     }
     look.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    e.currentTarget.setPointerCapture(e.pointerId);
+    // Pointer lock can invalidate capture before the request resolves.
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* Mouse lock handles movement. */ }
   }
   function lookMove(e) {
     if (!touch && document.pointerLockElement === canvas.current) {
@@ -1501,8 +1503,9 @@ function CountdownLanguage() {
       </select>
       {language === "ml-IN" && !available && (
         <small role="status">
-          Malayalam voice isn’t installed on this device. Using English until a
-          Malayalam text-to-speech voice is available.
+          Please install a Malayalam text-to-speech voice in your device’s speech
+          or accessibility settings, then reload the game. If your device offers
+          no Malayalam voice, you can keep using English for the countdown.
         </small>
       )}
     </label>

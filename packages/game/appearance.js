@@ -1,4 +1,9 @@
 export const APPEARANCE = {
+  model: { explorer: "Expedition outfit" },
+  helmet: { sand: "#b7a17f", graphite: "#41484e", olive: "#637153", snow: "#d4dfe2", blue: "#4f7892" },
+  visor: { smoke: "#39474c", amber: "#be853b", ice: "#83b6c9", green: "#547a66" },
+  gloves: { black: "#34383a", brown: "#775d46", olive: "#596445", sand: "#aa9471" },
+  boots: { brown: "#786049", black: "#343a3d", sand: "#af9c7a", snow: "#b6c4c8" },
   skin: {
     light: "#edc7a5",
     warm: "#c99570",
@@ -29,6 +34,11 @@ export const APPEARANCE = {
   style: { short: "Short", cropped: "Cropped", bun: "Bun", bald: "Bald" },
 };
 export const DEFAULT_APPEARANCE = {
+  model: "explorer",
+  helmet: "sand",
+  visor: "smoke",
+  gloves: "black",
+  boots: "brown",
   skin: "warm",
   hair: "brown",
   shirt: "sage",

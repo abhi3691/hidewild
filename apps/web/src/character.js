@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { attachRiggedCharacter } from "./rigged-character.js";
 import { APPEARANCE, normalizeAppearance } from "@hidewild/game/appearance";
 export function createCharacter(appearance, role = "hider") {
   const a = normalizeAppearance(appearance),
@@ -171,6 +172,7 @@ export function createCharacter(appearance, role = "hider") {
     ring.castShadow = false;
   }
   const footPosition = new THREE.Vector3();
+  const rigged = attachRiggedCharacter(root, pelvis, a, role);
   let phase = 0,
     weight = 0,
     crouchWeight = 0;
@@ -178,6 +180,7 @@ export function createCharacter(appearance, role = "hider") {
     { speed = 0, crouch = false, airborne = false, time = 0 },
     dt,
   ) {
+    if (rigged.animate({ speed, crouch, airborne }, dt)) return;
     const blend = 1 - Math.exp(-Math.max(0, dt) * 12),
       moving = Math.min(1, speed / 1.2),
       running = speed > 5.3;
@@ -230,6 +233,7 @@ export function createCharacter(appearance, role = "hider") {
     root,
     animate,
     dispose() {
+      rigged.dispose();
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
     },

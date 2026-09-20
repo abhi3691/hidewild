@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createEnvironment } from "./realistic-environment.js";
 import { createCharacter } from "./character.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
@@ -31,33 +32,32 @@ export function createWorld(canvas, isTouch, inputsRef, map = "forest") {
   });
   renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.3 : 1.7));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = isTouch
-    ? THREE.PCFShadowMap
-    : THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.05;
   const camera = new THREE.PerspectiveCamera(
     52,
     innerWidth / innerHeight,
     0.1,
     350,
   );
-  scene.add(new THREE.HemisphereLight(0xe3f0e2, 0x52543c, 2.2));
+  scene.add(new THREE.HemisphereLight(0xe3f0e2, 0x52543c, .85));
   const sun = new THREE.DirectionalLight(0xffe2ad, 3);
   sun.position.set(-35, 60, 20);
   sun.castShadow = true;
   const shadowRes = isTouch ? 1024 : 2048;
   sun.shadow.mapSize.set(shadowRes, shadowRes);
   Object.assign(sun.shadow.camera, {
-    left: -90,
-    right: 90,
-    top: 90,
-    bottom: -90,
+    left: -28,
+    right: 28,
+    top: 28,
+    bottom: -28,
     far: 180,
   });
   sun.shadow.bias = -0.0005;
-  scene.add(sun);
+  scene.add(sun, sun.target);
+  const environment = createEnvironment(scene, renderer, map, theme, trees, blocked, isTouch);
   const mats = {};
   function mat(c) {
     return (mats[c] ??= new THREE.MeshStandardMaterial({
@@ -80,9 +80,9 @@ export function createWorld(canvas, isTouch, inputsRef, map = "forest") {
     parent.add(m);
     return m;
   }
-  box(0, -0.18, 0, 205, 0.3, 205, theme.ground);
-  box(0, -0.005, 0, 12, 0.05, 187, theme.road);
-  box(0, 0.005, 1, 180, 0.05, 7, theme.road);
+  box(0, -0.18, 0, 205, 0.3, 205, theme.ground).material = environment.ground;
+  box(0, -0.005, 0, 12, 0.05, 187, theme.road).material = environment.road;
+  box(0, 0.005, 1, 180, 0.05, 7, theme.road).material = environment.road;
   for (const [x, z, w, d] of cabins) {
     box(x - w / 2, 1.8, z, 0.5, 3.6, d, theme.wall);
     box(x + w / 2, 1.8, z, 0.5, 3.6, d, theme.wall);
@@ -107,48 +107,23 @@ export function createWorld(canvas, isTouch, inputsRef, map = "forest") {
     for (let i = 0; i < 8; i++)
       box(x, 0.4 + i * 0.38, z - d / 2 - 0.26, w, 0.035, 0.05, "#4e4a3b");
   }
-  for (const t of trees) {
-    box(t.x, 1.8 * t.s, t.z, 0.55 * t.s, 3.6 * t.s, 0.55 * t.s, "#62513d");
-    for (let i = 0; i < (map === "desert" ? 1 : 3); i++)
-      cone(
-        t.x,
-        (3 + i * 1.5) * t.s,
-        t.z,
-        (2.1 - i * 0.4) * t.s,
-        3.8 * t.s,
-        theme.foliage[i],
-      );
-  }
   for (const [x, z, w, d] of rocks) {
+    const rockGeometry = new THREE.DodecahedronGeometry(1, 2);
+    const points = rockGeometry.attributes.position;
+    for (let i = 0; i < points.count; i++) {
+      const px=points.getX(i), py=points.getY(i), pz=points.getZ(i);
+      const ridge = .9 + .1 * Math.sin(px*9 + pz*3) * Math.cos(py*7 + px*4);
+      points.setXYZ(i, px*ridge, py*ridge, pz*ridge);
+    }
+    rockGeometry.computeVertexNormals();
     const m = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(1, 0),
-      mat("#858775"),
+      rockGeometry,
+      environment.stone,
     );
     m.position.set(x, 0.8, z);
     m.scale.set(w * 0.6, 1.8, d * 0.6);
     m.castShadow = true;
     scene.add(m);
-  }
-  for (let i = 0; i < (isTouch ? 300 : 1300); i++) {
-    const x = Math.sin(i * 127.1) * 92,
-      z = Math.sin(i * 311.7) * 92;
-    if (Math.abs(x) < 7 || Math.abs(z) < 5 || blocked(x, z)) continue;
-    cone(
-      x,
-      0.18,
-      z,
-      0.12,
-      0.4,
-      map === "snow"
-        ? "#ffffff"
-        : map === "desert"
-          ? "#b9a16e"
-          : i % 3
-            ? "#82915a"
-            : "#b8ad71",
-      scene,
-      false,
-    );
   }
   for (const { x } of fences) {
     box(x, 1, -82, 0.2, 2, 0.2, "#6b6650");
@@ -158,7 +133,8 @@ export function createWorld(canvas, isTouch, inputsRef, map = "forest") {
   // Batch static scenery by material to avoid hundreds of draw calls on phones.
   const batches = new Map();
   for (const mesh of [...scene.children]) {
-    if (!mesh.isMesh) continue;
+    if (!mesh.isMesh || mesh.isInstancedMesh) continue;
+    if (mesh.material === mats[theme.wall]) mesh.material = environment.wall;
     mesh.updateMatrix();
     const geometry = (
       mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()
@@ -215,8 +191,8 @@ export function createWorld(canvas, isTouch, inputsRef, map = "forest") {
         depthWrite: false,
       }),
     );
-    label.position.set(0, 2.5, 0);
-    label.scale.set(2.5, 0.47, 1);
+    label.position.set(0, 2.25, 0);
+    label.scale.set(1.8, 0.34, 1);
     g.add(label);
     scene.add(g);
     const a = {
@@ -417,6 +393,11 @@ export function createWorld(canvas, isTouch, inputsRef, map = "forest") {
       camera.position.set(48 + Math.sin(a) * 7, 31, 49 + Math.cos(a) * 6);
       camera.lookAt(-8, 0, -12);
     }
+    environment.update(t / 1000);
+    const shadowX = Math.round(camera.position.x / 2) * 2;
+    const shadowZ = Math.round(camera.position.z / 2) * 2;
+    sun.position.set(shadowX - 35, 60, shadowZ + 20);
+    sun.target.position.set(shadowX, 0, shadowZ);
     renderer.render(scene, camera);
   }
   frame = requestAnimationFrame(animate);
@@ -467,6 +448,7 @@ export function createWorld(canvas, isTouch, inputsRef, map = "forest") {
         a.label.material.dispose();
       }
       Object.values(mats).forEach((m) => m.dispose());
+      environment.dispose();
       renderer.dispose();
     },
   };
