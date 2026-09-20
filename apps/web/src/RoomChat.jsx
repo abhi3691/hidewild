@@ -184,6 +184,7 @@ export function RoomChat({ session, snap, request, resetInput }) {
     <aside className="room-chat" onPointerDown={(e) => e.stopPropagation()}>
       <button
         className="chat-toggle"
+        aria-label={unread ? "Chat — unread messages" : "Chat"}
         aria-expanded={open}
         aria-controls="room-chat-panel"
         onClick={() => {
@@ -192,7 +193,7 @@ export function RoomChat({ session, snap, request, resetInput }) {
           setOpen(!open);
         }}
       >
-        <Glyph name="chat" /> Chat {unread ? "•" : ""}
+        <Glyph name="chat" /> <span className="chat-label">Chat</span> {unread ? "•" : ""}
       </button>
       {open && (
         <section

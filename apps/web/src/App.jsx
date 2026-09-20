@@ -886,7 +886,7 @@ export default function App() {
           </div>
         </main>
       ) : (
-        <div className={`game-ui ${touch ? "touch" : ""}`}>
+        <div className={`game-ui ${touch ? "touch" : ""}`} data-phase={snap?.phase}>
           <div className="top-hud">
             <div>
               <small>
@@ -968,6 +968,7 @@ export default function App() {
           </div>
           {snap && ["lobby", "ended"].includes(snap.phase) && (
             <section className="lobby-panel">
+              <div className="lobby-content">
               <p>
                 {MAPS[snap.map]?.name} ·{" "}
                 {snap.public
@@ -997,6 +998,24 @@ export default function App() {
                   </span>
                 ))}
               </div>
+              <p>
+                {snap.players.filter((p) => !p.bot && p.ready).length}/
+                {snap.players.filter((p) => !p.bot).length} players ready · Up
+                to {snap.seekers || 1} seekers
+              </p>
+              {me?.result && snap.phase === "ended" && (
+                <p className="profile-badge">
+                  {me.result.won ? "Your team won" : "Round complete"} · +
+                  {me.result.xp} XP · {me.result.tags} tags
+                </p>
+              )}
+              <button onClick={() => setInvite(true)}>Invite friends</button>
+              <details>
+                <summary>Room leaderboard</summary>
+                <Rankings entries={snap.leaderboard} />
+              </details>
+              </div>
+              <div className="lobby-actions">
               {host?.id === session.id && (
                 <button
                   className="primary"
@@ -1025,22 +1044,7 @@ export default function App() {
               >
                 {me?.ready ? "Ready ✓" : "Mark ready"}
               </button>
-              <p>
-                {snap.players.filter((p) => !p.bot && p.ready).length}/
-                {snap.players.filter((p) => !p.bot).length} players ready · Up
-                to {snap.seekers || 1} seekers
-              </p>
-              {me?.result && snap.phase === "ended" && (
-                <p className="profile-badge">
-                  {me.result.won ? "Your team won" : "Round complete"} · +
-                  {me.result.xp} XP · {me.result.tags} tags
-                </p>
-              )}
-              <button onClick={() => setInvite(true)}>Invite friends</button>
-              <details>
-                <summary>Room leaderboard</summary>
-                <Rankings entries={snap.leaderboard} />
-              </details>
+              </div>
             </section>
           )}
           {hunting && seekerHint(snap, me) && (

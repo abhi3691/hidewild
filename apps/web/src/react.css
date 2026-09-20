@@ -353,7 +353,14 @@ h1 em {
   font-size: 12px;
   color: #c7d4bd;
 }
-.lobby-panel > button {
+.lobby-actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 12px;
+  flex-shrink: 0;
+}
+.lobby-actions button { flex: 1; }
+.lobby-content > button {
   margin-right: 8px;
   margin-top: 14px;
 }
@@ -1320,4 +1327,119 @@ summary {
   font-size: 12px;
   color: #c3cdbb;
   margin-bottom: 12px;
+}
+
+/* Keep landscape HUD zones separate, including phones with display cutouts. */
+.touch:is([data-phase="lobby"], [data-phase="ended"]) :is(.touch-deck, .stamina, .look-hint, .notice) {
+  display: none;
+}
+.touch .lobby-panel {
+  display: flex;
+  flex-direction: column;
+  top: calc(env(safe-area-inset-top, 0px) + 162px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  width: min(480px, calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 32px));
+  max-height: none !important;
+  overflow: hidden;
+  background: #1b3028f5;
+}
+.touch .lobby-content { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+.touch .lobby-content > p:first-child { margin-top: 0; }
+.touch .lobby-content .player-list { max-height: none; overflow: visible; }
+.touch .lobby-actions { border-top: 1px solid #ffffff22; margin-top: 10px; }
+.touch .lobby-actions button { min-height: 48px; }
+@media (orientation: landscape) and (max-height: 600px) {
+  body.playing {
+    --hud-left: calc(env(safe-area-inset-left, 0px) + 12px);
+    --hud-right: calc(env(safe-area-inset-right, 0px) + 12px);
+    --hud-top: calc(env(safe-area-inset-top, 0px) + 8px);
+    --hud-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  }
+  header.compact {
+    padding: var(--hud-top) var(--hud-right) 4px var(--hud-left);
+    height: calc(env(safe-area-inset-top, 0px) + 56px);
+  }
+  .compact .brand { font-size: 18px; letter-spacing: 2px; }
+  .compact .header-actions button { min-height: 44px; }
+  .touch .top-hud {
+    top: calc(env(safe-area-inset-top, 0px) + 62px);
+    left: var(--hud-left);
+    right: calc(var(--hud-right) + 54px);
+  }
+  .touch .room-button { margin-top: 3px; padding: 8px 10px; font-size: 11px; }
+  .touch .hider-count { margin-top: 3px; font-size: 11px; }
+  .touch .hider-list {
+    flex-wrap: nowrap;
+    max-width: min(140px, 24vw);
+    overflow-x: auto;
+    pointer-events: auto;
+    scrollbar-width: none;
+  }
+  .touch .hider-chip { flex-shrink: 0; }
+  .touch .timer { align-self: flex-start; }
+  .touch .timer strong { font-size: 26px; }
+  .touch .room-chat { top: calc(env(safe-area-inset-top, 0px) + 62px); right: var(--hud-right); }
+  .touch .chat-toggle { min-width: 44px; min-height: 44px; padding: 10px; }
+  .touch .chat-label { display: none; }
+  .touch .chat-panel {
+    width: min(340px, calc(100vw - var(--hud-left) - var(--hud-right)));
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--hud-bottom) - 114px);
+  }
+  .touch .minimap {
+    top: calc(env(safe-area-inset-top, 0px) + 118px);
+    bottom: auto;
+    left: auto;
+    right: var(--hud-right);
+    width: 82px;
+    background: #142b22ee;
+    z-index: 3;
+  }
+  .touch .minimap small { font-size: 8px; letter-spacing: 0.5px; }
+  .touch .minimap svg { height: 60px; }
+  .touch .touch-deck { left: var(--hud-left); right: var(--hud-right); bottom: var(--hud-bottom); }
+  .touch .joystick { width: 106px; height: 106px; }
+  .touch .joystick > span { left: 32px; top: 32px; }
+  .touch .touch-actions { grid-template-columns: repeat(2, 56px); gap: 6px; }
+  .touch .touch-actions button { width: 56px; min-height: 44px; }
+  .touch .stamina { left: var(--hud-left); bottom: calc(var(--hud-bottom) + 116px); width: 106px; }
+  .touch .look-hint { display: none; }
+  .touch .notice {
+    top: calc(env(safe-area-inset-top, 0px) + 62px);
+    left: calc(var(--hud-left) + 180px);
+    right: calc(var(--hud-right) + 150px);
+    font-size: 11px;
+  }
+  .touch .seeker-hint {
+    top: calc(env(safe-area-inset-top, 0px) + 92px);
+    max-width: calc(100vw - var(--hud-left) - var(--hud-right) - 320px);
+    font-size: 11px;
+    padding: 6px 10px;
+  }
+  .touch .ghost-hud {
+    top: calc(env(safe-area-inset-top, 0px) + 92px);
+    width: calc(100vw - var(--hud-left) - var(--hud-right) - 300px);
+    gap: 6px;
+  }
+  .touch .ghost-banner { max-width: 100%; width: 100%; font-size: 10px; padding: 6px 8px; }
+  .touch .ghost-follow { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; max-width: 100%; width: 100%; }
+  .touch .ghost-follow button { flex-shrink: 0; min-height: 44px; padding: 6px 8px; font-size: 11px; }
+  .touch .tag-feedback { bottom: var(--hud-bottom); left: calc(var(--hud-left) + 120px); right: calc(var(--hud-right) + 130px); }
+  .touch .lobby-panel {
+    top: calc(env(safe-area-inset-top, 0px) + 116px);
+    bottom: var(--hud-bottom);
+    width: min(680px, calc(100vw - var(--hud-left) - var(--hud-right)));
+    padding: 12px;
+  }
+  .touch .lobby-panel h2 { font-size: 22px; margin-bottom: 6px; }
+  .touch .lobby-content > p { margin: 6px 0; }
+  .touch .lobby-actions { margin-top: 6px; padding-top: 8px; }
+  .touch:is([data-phase="lobby"], [data-phase="ended"]) .top-hud > div:first-child {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .touch:is([data-phase="lobby"], [data-phase="ended"]) .room-button { margin-top: 0; }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  .touch .minimap { top: calc(env(safe-area-inset-top, 0px) + 110px); width: 68px; padding: 4px; }
+  .touch .minimap svg { height: 40px; }
+  .touch .minimap small { font-size: 7px; letter-spacing: 0; }
 }
