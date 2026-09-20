@@ -15,6 +15,7 @@ import {
 import "./react.css";
 import { LobbyHub, Rankings } from "./LobbyHub.jsx";
 import { RoomChat } from "./RoomChat.jsx";
+import { InstallPrompt } from "./InstallPrompt.jsx";
 const API = (import.meta.env.VITE_GAME_SERVER_URL || "").replace(/\/$/, "");
 const touch = matchMedia("(pointer: coarse)").matches ||
   (import.meta.env.DEV && new URLSearchParams(location.search).get("touch") === "1");
@@ -1339,6 +1340,7 @@ export default function App() {
           </div>
         </Modal>
       )}
+      <InstallPrompt />
     </>
   );
 }

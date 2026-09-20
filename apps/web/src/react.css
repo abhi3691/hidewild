@@ -1449,3 +1449,115 @@ summary {
   .touch .minimap svg { height: 40px; }
   .touch .minimap small { font-size: 7px; letter-spacing: 0; }
 }
+.install-banner {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(460px, calc(100vw - 24px));
+  background: #223b31ed;
+  border: 1px solid #dce5b23d;
+  border-radius: 16px;
+  padding: 14px 16px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px #0007;
+}
+.install-banner-icon {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #dce5b21f;
+  color: #dce5b2;
+}
+.install-banner-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.install-banner-body {
+  flex: 1;
+  min-width: 0;
+}
+.install-banner-body strong {
+  display: block;
+  font-size: 14px;
+}
+.install-banner-body p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: #ced7c6;
+  line-height: 1.5;
+}
+.install-banner-body p svg {
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+}
+.install-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.install-banner-actions button {
+  min-height: 36px;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+.install-banner-actions .icon-button {
+  width: 36px;
+  min-height: 36px;
+  padding: 8px;
+}
+.pwa-toast {
+  position: fixed;
+  left: 50%;
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  transform: translateX(-50%);
+  z-index: 41;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #223b31ed;
+  border: 1px solid #dce5b23d;
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 12px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px #0007;
+}
+.pwa-toast svg {
+  width: 15px;
+  height: 15px;
+  vertical-align: -3px;
+  margin-right: 3px;
+}
+.pwa-toast-actions {
+  display: flex;
+  gap: 6px;
+}
+.pwa-toast-actions button {
+  min-height: 30px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.pwa-toast-quiet {
+  color: #ced7c6;
+}
+@media (max-width: 480px) {
+  .install-banner {
+    flex-wrap: wrap;
+    padding: 12px;
+  }
+  .install-banner-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
