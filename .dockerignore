@@ -4,3 +4,4 @@ dist
 .elasticbeanstalk
 .env
 .env.*
+data

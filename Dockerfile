@@ -10,5 +10,6 @@ RUN npm run build
 ENV NODE_ENV=production
 ENV PORT=3011
 EXPOSE 3011
+RUN mkdir -p /app/data && chown -R node:node /app/data
 USER node
 CMD ["node", "apps/api/dist/main.js"]
