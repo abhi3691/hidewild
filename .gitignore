@@ -12,3 +12,5 @@ dist/
 
 # Local player progression (mount a persistent volume in production)
 data/
+.vercel
+.env*
