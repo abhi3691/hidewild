@@ -1,0 +1,83 @@
+name: Deploy
+
+# Manual on purpose: the Amplify frontend already auto-builds on every push
+# to main (its own GitHub integration), and a backend deploy resets any
+# live game rooms (state is in-memory, see README), so backend releases
+# should be deliberate rather than triggered by every commit.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: What to deploy
+        required: true
+        default: both
+        type: choice
+        options:
+          - both
+          - backend
+          - frontend
+
+jobs:
+  deploy-backend:
+    if: ${{ github.event.inputs.target == 'both' || github.event.inputs.target == 'backend' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package repository for Elastic Beanstalk
+        run: git archive --format=zip -o deploy.zip HEAD
+
+      - name: Deploy to Elastic Beanstalk
+        uses: einaregilsson/beanstalk-deploy@v23
+        with:
+          aws_access_key: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws_secret_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          region: ap-south-1
+          application_name: hidewild-api
+          environment_name: hidewild-api-env
+          version_label: gh-${{ github.run_number }}-${{ github.sha }}
+          deployment_package: deploy.zip
+          wait_for_environment_recovery: 180
+
+  deploy-frontend:
+    if: ${{ github.event.inputs.target == 'both' || github.event.inputs.target == 'frontend' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: eu-north-1
+
+      - name: Trigger Amplify build
+        env:
+          AMPLIFY_APP_ID: d373tc3mehou4b
+          AMPLIFY_BRANCH: main
+        run: |
+          JOB_ID=$(aws amplify start-job \
+            --app-id "$AMPLIFY_APP_ID" \
+            --branch-name "$AMPLIFY_BRANCH" \
+            --job-type RELEASE \
+            --query 'jobSummary.jobId' --output text)
+          echo "Started Amplify job $JOB_ID"
+          echo "https://eu-north-1.console.aws.amazon.com/amplify/apps/$AMPLIFY_APP_ID/branches/$AMPLIFY_BRANCH/deployments/$JOB_ID"
+
+          STATUS="PENDING"
+          for _ in $(seq 1 60); do
+            STATUS=$(aws amplify get-job \
+              --app-id "$AMPLIFY_APP_ID" \
+              --branch-name "$AMPLIFY_BRANCH" \
+              --job-id "$JOB_ID" \
+              --query 'job.summary.status' --output text)
+            echo "Amplify job status: $STATUS"
+            if [[ "$STATUS" == "SUCCEED" || "$STATUS" == "FAILED" || "$STATUS" == "CANCELLED" ]]; then
+              break
+            fi
+            sleep 15
+          done
+
+          if [[ "$STATUS" != "SUCCEED" ]]; then
+            echo "Amplify build did not succeed (status: $STATUS)"
+            exit 1
+          fi
