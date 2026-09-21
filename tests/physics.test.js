@@ -2,6 +2,32 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { stepPlayer } from "../packages/game/physics.js";
 const player = () => ({ x: 0, z: 0, y: 0, yaw: 0, stamina: 100 });
+test("exhaustion prevents held sprint from flickering between walking and running", () => {
+  const p = { ...player(), stamina: 1, vz: 8 };
+  stepPlayer(p, { forward: 1, sprint: true }, .1);
+  assert.equal(p.exhausted, true);
+  const firstSpeed = p.vz;
+  for (let i=0;i<40;i++) {
+    stepPlayer(p, { forward: 1, sprint: true }, .1);
+    assert.equal(p.sprinting, false);
+    assert.ok(p.vz <= firstSpeed);
+  }
+  assert.ok(p.stamina >= 25);
+  assert.ok(Math.abs(p.vz-4.5)<.01);
+  stepPlayer(p, {forward:1}, .05);
+  assert.equal(p.exhausted, false);
+  stepPlayer(p, {forward:1,sprint:true}, .05);
+  assert.equal(p.sprinting,true);
+});
+test("stamina recovery waits briefly after a sprint and remains bounded", () => {
+  const p=player();
+  stepPlayer(p,{forward:1,sprint:true},.1);
+  const drained=p.stamina;
+  for(let i=0;i<5;i++) stepPlayer(p,{},.1);
+  assert.equal(p.stamina,drained);
+  for(let i=0;i<30;i++) stepPlayer(p,{},.1);
+  assert.equal(p.stamina,100);
+});
 test("movement accelerates smoothly and brakes on release", () => {
   const p = player();
   stepPlayer(p, { forward: 1 }, 0.05);

@@ -175,19 +175,40 @@ h1 em {
 }
 .view-tabs {
   display: flex;
-  gap: 8px;
+  gap: 0;
   margin: 20px 0 0;
   max-width: 440px;
+  border-bottom: 1px solid #dce5b255;
 }
 .view-tabs button {
   flex: 1;
-  font-size: 13px;
-  background: #1a2f26cc;
+  position: relative;
+  min-height: 48px;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #c3cec5;
 }
-.view-tabs button[aria-pressed="true"] {
-  background: #ccdca9;
-  color: #24362d;
+.view-tabs button:hover { background: #dce5b20d; color: #f5f3e5; }
+.view-tabs button[aria-selected="true"] {
+  background: #dce5b20a;
+  color: #e3edb5;
+  font-weight: 700;
 }
+.view-tabs button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 12px;
+  right: 12px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: #dce5b2;
+}
+.view-tabs button:focus-visible { outline-offset: -4px; }
 .join-card {
   max-width: 440px;
   background: #223b31ed;
@@ -390,17 +411,31 @@ h1 em {
   left: 5%;
   width: 160px;
 }
+.stamina-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  gap: 5px;
+}
 .stamina span {
   display: block;
   font-size: 9px;
-  letter-spacing: 2px;
-  margin-bottom: 5px;
+  letter-spacing: .6px;
+  margin: 0;
 }
-.stamina progress {
+.stamina-heading strong { font-size: 11px; font-variant-numeric: tabular-nums; }
+.stamina-track {
   width: 100%;
-  height: 5px;
-  accent-color: #dce5b2;
+  height: 9px;
+  background: #0c211bdd;
+  border: 1px solid #ffffff55;
+  border-radius: 20px;
+  overflow: hidden;
 }
+.stamina-fill { height: 100%; width: 100%; background: #65dc85; transform-origin: left; transition: transform 120ms linear; }
+.stamina[data-low="true"] .stamina-fill { background: #edb454; }
+.stamina small { display: block; font-size: 9px; line-height: 1.3; margin-top: 5px; text-shadow: 0 1px 3px #000; }
 .look-hint {
   position: absolute;
   left: 50%;
@@ -1448,6 +1483,34 @@ summary {
   .touch .minimap { top: calc(env(safe-area-inset-top, 0px) + 110px); width: 68px; padding: 4px; }
   .touch .minimap svg { height: 40px; }
   .touch .minimap small { font-size: 7px; letter-spacing: 0; }
+}
+
+/* Portrait has its own HUD rows; chat must never cover the round clock. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .touch .top-hud { top: calc(env(safe-area-inset-top, 0px) + 82px); left: max(14px, env(safe-area-inset-left)); right: calc(env(safe-area-inset-right, 0px) + 68px); align-items: flex-start; }
+  .touch .top-hud > div:first-child { max-width: 190px; }
+  .touch .timer { align-self: flex-start; }
+  .touch .timer strong { font-size: 27px; font-variant-numeric: tabular-nums; }
+  .touch .room-chat { top: calc(env(safe-area-inset-top, 0px) + 82px); right: max(12px, env(safe-area-inset-right)); }
+  .touch .chat-toggle { padding: 10px; min-width: 44px; min-height: 44px; }
+  .touch .chat-label { display: none; }
+  .touch .hider-list { flex-wrap: nowrap; max-width: 185px; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
+  .touch .hider-chip { flex-shrink: 0; }
+  .touch .notice { top: calc(env(safe-area-inset-top, 0px) + 194px); left: 14px; right: 14px; width: auto; transform: none; font-size: 11px; }
+  .touch .seeker-hint { top: calc(env(safe-area-inset-top, 0px) + 220px); width: calc(100% - 28px); max-width: none; padding: 8px 10px; font-size: 11px; }
+  .touch .minimap { left: auto; right: max(14px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom, 0px) + 172px); width: 84px; }
+  .touch .minimap svg { height: 65px; }
+  .touch .stamina { left: max(18px, env(safe-area-inset-left)); bottom: calc(env(safe-area-inset-bottom, 0px) + 158px); width: 120px; }
+  .touch .touch-deck { bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); left: max(18px, env(safe-area-inset-left)); right: max(18px, env(safe-area-inset-right)); }
+  .touch .lobby-panel { top: calc(env(safe-area-inset-top, 0px) + 154px); }
+  .touch .ghost-hud { top: calc(env(safe-area-inset-top, 0px) + 194px); width: calc(100% - 28px); }
+  .touch .ghost-hud .ghost-banner { position: static; transform: none; width: 100%; }
+  .touch .chat-panel { max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 146px); }
+}
+select:focus-visible, summary:focus-visible { outline: 2px solid #dce5b2; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .stamina-fill { transition: none; }
+  .rotate-prompt .icon, .ghost-banner .icon { animation: none; }
 }
 .install-banner {
   position: fixed;

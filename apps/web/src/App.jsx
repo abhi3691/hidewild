@@ -739,25 +739,36 @@ export default function App() {
             <br />
             Leave the ordinary behind.
           </p>
-          <nav className="view-tabs" role="tablist" aria-label="Home sections">
+          <nav className="view-tabs" role="tablist" aria-label="Home sections"
+            onKeyDown={(event) => {
+              if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+              event.preventDefault();
+              const next = event.key === "Home" ? "play" : event.key === "End" ? "rooms" : view === "play" ? "rooms" : "play";
+              setView(next);
+              event.currentTarget.querySelector(`#home-tab-${next}`)?.focus();
+            }}>
             <button
               role="tab"
+              id="home-tab-play"
+              aria-controls="home-panel-play"
               aria-selected={view === "play"}
-              aria-pressed={view === "play"}
+              tabIndex={view === "play" ? 0 : -1}
               onClick={() => setView("play")}
             >
               Play
             </button>
             <button
               role="tab"
+              id="home-tab-rooms"
+              aria-controls="home-panel-rooms"
               aria-selected={view === "rooms"}
-              aria-pressed={view === "rooms"}
+              tabIndex={view === "rooms" ? 0 : -1}
               onClick={() => setView("rooms")}
             >
               Public rooms
             </button>
           </nav>
-          <section className="join-card" hidden={view !== "play"}>
+          <section className="join-card" id="home-panel-play" role="tabpanel" aria-labelledby="home-tab-play" hidden={view !== "play"}>
             <label>
               Your callsign
               <input
@@ -878,9 +889,9 @@ export default function App() {
               </p>
             )}
           </section>
-          {view === "rooms" && (
-            <LobbyHub join={join} busy={busy} profile={profile} />
-          )}
+          <section id="home-panel-rooms" role="tabpanel" aria-labelledby="home-tab-rooms" hidden={view !== "rooms"}>
+            {view === "rooms" && <LobbyHub join={join} busy={busy} profile={profile} />}
+          </section>
           <button className="text-button" onClick={() => setTour(0)}>
             How to play <Icon name="arrow" />
           </button>
@@ -1057,9 +1068,12 @@ export default function App() {
             </div>
           )}
           {!spectating && (
-            <div className="stamina">
-              <span>Stamina</span>
-              <progress max="100" value={me?.stamina || 0} />
+            <div className="stamina" data-low={(me?.stamina ?? 100) < 25}>
+              <div className="stamina-heading"><span>Stamina</span><strong>{Math.round(me?.stamina ?? 100)}%</strong></div>
+              <div className="stamina-track" role="progressbar" aria-label="Stamina" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(me?.stamina ?? 100)}>
+                <div className="stamina-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(100, me?.stamina ?? 100)) / 100})` }} />
+              </div>
+              <small>{me?.exhausted ? (me.stamina >= 25 ? "Release sprint to reset" : "Recovering · walk to rest") : me?.sprinting ? "Sprinting" : (me?.stamina ?? 100) < 100 ? "Recovering" : "Sprint ready"}</small>
             </div>
           )}
           {spectating && (

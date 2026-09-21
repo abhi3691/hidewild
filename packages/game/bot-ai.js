@@ -136,7 +136,7 @@ export function botInput(room, player, now, random = Math.random) {
     ...direction,
     forward: direction.forward * (rules?.speed ?? 1),
     sprint:
-      player.stamina > 20 &&
+      !player.exhausted && player.stamina > 20 &&
       (brain.mode === "chase" || (brain.mode === "escape" && !!rules?.sprint)),
     crouch: player.role === "hider" && arrived && brain.mode === "hide",
     tag: player.role === "seeker" && brain.mode === "chase",
