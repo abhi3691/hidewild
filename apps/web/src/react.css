@@ -177,20 +177,21 @@ h1 em {
   display: flex;
   gap: 0;
   margin: 20px 0 0;
-  max-width: 440px;
+  max-width: 560px;
   border-bottom: 1px solid #dce5b255;
 }
 .view-tabs button {
   flex: 1;
   position: relative;
   min-height: 48px;
-  padding: 12px 16px;
-  font-size: 14px;
+  padding: 12px 10px;
+  font-size: 13px;
   font-weight: 500;
   border: 0;
   border-radius: 0;
   background: transparent;
   color: #c3cec5;
+  white-space: nowrap;
 }
 .view-tabs button:hover { background: #dce5b20d; color: #f5f3e5; }
 .view-tabs button[aria-selected="true"] {
@@ -248,20 +249,13 @@ h1 em {
   line-height: 1.6;
   margin-bottom: 0;
 }
-.options {
-  margin-top: 16px;
-  border-top: 1px solid #ffffff1f;
-}
-.options summary {
-  font-size: 13px;
-  color: #dce5b2;
-}
 .error {
   color: #ffd5ac;
 }
-.text-button {
+.how-to-play {
   background: none;
   border: 0;
+  white-space: nowrap;
 }
 .landing-meta {
   font-size: 11px;
@@ -708,14 +702,21 @@ h1 em {
   header {
     padding: 14px 18px;
     padding-top: max(14px, env(safe-area-inset-top));
+    gap: 8px;
   }
   .brand {
     font-size: 18px;
     letter-spacing: 2px;
   }
+  .header-actions {
+    gap: 6px;
+  }
   .header-actions button {
     font-size: 11px;
     padding: 10px;
+  }
+  .how-to-play {
+    padding: 10px 6px;
   }
   .brand .icon {
     width: 20px;
@@ -747,10 +748,15 @@ h1 em {
   }
   .view-tabs {
     margin-top: 14px;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
   .view-tabs button {
+    flex: 0 0 auto;
+    min-width: 84px;
     font-size: 12px;
-    padding: 10px;
+    padding: 10px 12px;
   }
   .lobby-hub {
     margin-top: 0;
@@ -759,9 +765,6 @@ h1 em {
   .lobby-hub h2 {
     font-size: 18px;
     margin: 0 0 6px;
-  }
-  .text-button {
-    margin-top: 4px;
   }
   .landing-meta {
     margin-top: 10px;

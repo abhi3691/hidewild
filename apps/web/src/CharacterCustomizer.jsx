@@ -2,14 +2,13 @@ import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { APPEARANCE } from "@hidewild/game/appearance";
 import { createCharacter } from "./character.js";
-export function CharacterCustomizer({ value, onChange }) {
-  const [open, setOpen] = useState(false);
+export function CharacterCustomizer({ value, onChange, active }) {
   const canvas = useRef(null),
     [motion, setMotion] = useState("walk");
   const [turntable, setTurntable] = useState(true);
   const [previewSpeed, setPreviewSpeed] = useState(1);
   useEffect(() => {
-    if (!open) return;
+    if (!active) return;
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({
@@ -67,13 +66,9 @@ export function CharacterCustomizer({ value, onChange }) {
       rig.dispose();
       renderer.dispose();
     };
-  }, [value, motion, open, turntable, previewSpeed]);
+  }, [value, motion, active, turntable, previewSpeed]);
   return (
-    <details
-      className="character-customizer"
-      onToggle={(e) => setOpen(e.currentTarget.open)}
-    >
-      <summary>Customize character</summary>
+    <div className="character-customizer">
       <div className="character-studio">
         <canvas ref={canvas} aria-label="Live character appearance preview" />
         <div>
@@ -132,6 +127,6 @@ export function CharacterCustomizer({ value, onChange }) {
         Your appearance is saved on this browser and shown to other players.
         Orange armbands identify seekers.
       </small>
-    </details>
+    </div>
   );
 }

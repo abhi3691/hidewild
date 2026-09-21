@@ -127,7 +127,7 @@ const guide = [
   },
   {
     title: "Make it yours",
-    text: "Before you join, open Customize character on the landing screen: skin tone, hair color and style, and top and trouser color, with a live preview you can idle, walk, run, or crouch. Your look is saved on this browser and shown to everyone else — and seekers always wear an orange armband, so they're never a mystery.",
+    text: "Before you join, open the Character tab on the landing screen: skin tone, hair color and style, and top and trouser color, with a live preview you can idle, walk, run, or crouch. Your look is saved on this browser and shown to everyone else — and seekers always wear an orange armband, so they're never a mystery.",
     video: "world",
   },
   {
@@ -692,6 +692,11 @@ export default function App() {
           <Icon name="forest" /> HIDEWILD
         </a>
         <div className="header-actions">
+          {!session && (
+            <button className="how-to-play" onClick={() => setTour(0)}>
+              How to play <Icon name="arrow" />
+            </button>
+          )}
           {fullscreenSupported && (
             <button
               className="icon-button"
@@ -743,7 +748,19 @@ export default function App() {
             onKeyDown={(event) => {
               if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
               event.preventDefault();
-              const next = event.key === "Home" ? "play" : event.key === "End" ? "rooms" : view === "play" ? "rooms" : "play";
+              const order = ["play", "rooms", "character", "settings"];
+              const idx = order.indexOf(view);
+              const next =
+                event.key === "Home"
+                  ? order[0]
+                  : event.key === "End"
+                    ? order[order.length - 1]
+                    : order[
+                        (idx +
+                          (event.key === "ArrowRight" ? 1 : -1) +
+                          order.length) %
+                          order.length
+                      ];
               setView(next);
               event.currentTarget.querySelector(`#home-tab-${next}`)?.focus();
             }}>
@@ -766,6 +783,26 @@ export default function App() {
               onClick={() => setView("rooms")}
             >
               Public rooms
+            </button>
+            <button
+              role="tab"
+              id="home-tab-character"
+              aria-controls="home-panel-character"
+              aria-selected={view === "character"}
+              tabIndex={view === "character" ? 0 : -1}
+              onClick={() => setView("character")}
+            >
+              Character
+            </button>
+            <button
+              role="tab"
+              id="home-tab-settings"
+              aria-controls="home-panel-settings"
+              aria-selected={view === "settings"}
+              tabIndex={view === "settings" ? 0 : -1}
+              onClick={() => setView("settings")}
+            >
+              Game settings
             </button>
           </nav>
           <section className="join-card" id="home-panel-play" role="tabpanel" aria-labelledby="home-tab-play" hidden={view !== "play"}>
@@ -819,65 +856,6 @@ export default function App() {
               </label>
               <button disabled={busy}>Join</button>
             </form>
-            <CharacterCustomizer value={appearance} onChange={customize} />
-            <details className="options">
-              <summary>Game options</summary>
-              <label className="difficulty">
-                Map
-                <select
-                  value={selectedMap}
-                  disabled={busy}
-                  onChange={(e) => setSelectedMap(e.target.value)}
-                >
-                  {Object.entries(MAPS).map(([id, m]) => (
-                    <option key={id} value={id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
-                <small>{MAPS[selectedMap].detail}</small>
-              </label>
-              <label className="difficulty">
-                Seekers per round
-                <select
-                  value={seekers}
-                  onChange={(e) => setSeekers(Number(e.target.value))}
-                  disabled={busy}
-                >
-                  <option value={1}>Classic · 1 seeker</option>
-                  <option value={2}>Squad Hunt · up to 2 seekers</option>
-                  <option value={3}>Squad Hunt · up to 3 seekers</option>
-                </select>
-                <small>
-                  Chosen randomly each round. At least half the players remain
-                  hiders.
-                </small>
-              </label>
-              <label className="room-visibility">
-                <input
-                  type="checkbox"
-                  checked={publicRoom}
-                  onChange={(e) => setPublicRoom(e.target.checked)}
-                />{" "}
-                Make my new room public
-              </label>
-              <label className="difficulty">
-                Solo difficulty
-                <select
-                  value={difficulty}
-                  onChange={(e) => setDifficulty(e.target.value)}
-                  disabled={busy}
-                >
-                  {Object.entries(DIFFICULTIES).map(([key, value]) => (
-                    <option key={key} value={key}>
-                      {value.label}
-                    </option>
-                  ))}
-                </select>
-                <small>{DIFFICULTIES[difficulty].detail}</small>
-              </label>
-              <CountdownLanguage />
-            </details>
             {busy && (
               <p role="status">
                 Connecting… Free servers may take a minute to wake.
@@ -889,12 +867,69 @@ export default function App() {
               </p>
             )}
           </section>
+          <section className="join-card" id="home-panel-character" role="tabpanel" aria-labelledby="home-tab-character" hidden={view !== "character"}>
+            <CharacterCustomizer value={appearance} onChange={customize} active={view === "character"} />
+          </section>
+          <section className="join-card" id="home-panel-settings" role="tabpanel" aria-labelledby="home-tab-settings" hidden={view !== "settings"}>
+            <label className="difficulty">
+              Map
+              <select
+                value={selectedMap}
+                disabled={busy}
+                onChange={(e) => setSelectedMap(e.target.value)}
+              >
+                {Object.entries(MAPS).map(([id, m]) => (
+                  <option key={id} value={id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+              <small>{MAPS[selectedMap].detail}</small>
+            </label>
+            <label className="difficulty">
+              Seekers per round
+              <select
+                value={seekers}
+                onChange={(e) => setSeekers(Number(e.target.value))}
+                disabled={busy}
+              >
+                <option value={1}>Classic · 1 seeker</option>
+                <option value={2}>Squad Hunt · up to 2 seekers</option>
+                <option value={3}>Squad Hunt · up to 3 seekers</option>
+              </select>
+              <small>
+                Chosen randomly each round. At least half the players remain
+                hiders.
+              </small>
+            </label>
+            <label className="room-visibility">
+              <input
+                type="checkbox"
+                checked={publicRoom}
+                onChange={(e) => setPublicRoom(e.target.checked)}
+              />{" "}
+              Make my new room public
+            </label>
+            <label className="difficulty">
+              Solo difficulty
+              <select
+                value={difficulty}
+                onChange={(e) => setDifficulty(e.target.value)}
+                disabled={busy}
+              >
+                {Object.entries(DIFFICULTIES).map(([key, value]) => (
+                  <option key={key} value={key}>
+                    {value.label}
+                  </option>
+                ))}
+              </select>
+              <small>{DIFFICULTIES[difficulty].detail}</small>
+            </label>
+            <CountdownLanguage />
+          </section>
           <section id="home-panel-rooms" role="tabpanel" aria-labelledby="home-tab-rooms" hidden={view !== "rooms"}>
             {view === "rooms" && <LobbyHub join={join} busy={busy} profile={profile} />}
           </section>
-          <button className="text-button" onClick={() => setTour(0)}>
-            How to play <Icon name="arrow" />
-          </button>
           <div className="landing-meta">
             2–10 players · Solo practice · Touch & keyboard
           </div>
